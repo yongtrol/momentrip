@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="24dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="환영합니다! ✈️"
+        android:textSize="24sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="32dp"
+        android:text="내가 선택한 여행 취향"
+        android:textSize="16sp"
+        android:textColor="#666666" />
+
+    <!--  Firestore에서 불러온 취향 정보가 여기에 표시됩니다 -->
+    <TextView
+        android:id="@+id/tvSavedPreferences"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="취향을 불러오는 중..."
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:textColor="#6750A4" />
+
+    <Button
+        android:id="@+id/btnResetPreference"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="48dp"
+        android:text="취향 다시 선택하기" />
+
+</LinearLayout>

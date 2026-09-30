@@ -1,0 +1,50 @@
+package com.example.momentrip
+
+import android.content.Intent
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import androidx.appcompat.app.AppCompatActivity
+import com.google.firebase.firestore.FirebaseFirestore
+
+class SplashActivity : AppCompatActivity() {
+
+    private val db = FirebaseFirestore.getInstance()
+    private val tempUserId = "test_user_01"
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_splash)
+
+        // ⏱️ Handler를 사용하여 2000밀리초(2초) 뒤에 아래 코드 실행
+        Handler(Looper.getMainLooper()).postDelayed({
+            checkAndNavigate()
+        }, 2000)
+    }
+
+    private fun checkAndNavigate() {
+        db.collection("users").document(tempUserId)
+            .get()
+            .addOnSuccessListener { document ->
+                if (document != null && document.exists()) {
+                    val preferences = document.get("preferences") as? List<String>
+                    if (preferences != null && preferences.isNotEmpty()) {
+                        // 저장된 취향이 있으면 HomeActivity로 이동
+                        startActivity(Intent(this, HomeActivity::class.java))
+                    } else {
+                        // 저장된 취향이 없으면 MainActivity(선택 화면)로 이동
+                        startActivity(Intent(this, MainActivity::class.java))
+                    }
+                } else {
+                    // 문서가 없으면 취향 선택 화면으로 이동
+                    startActivity(Intent(this, MainActivity::class.java))
+                }
+                finish() // 스플래시 화면 종료
+            }
+            .addOnFailureListener {
+                // 실패 시 기본적으로 취향 선택 화면으로 이동
+                startActivity(Intent(this, MainActivity::class.java))
+                finish()
+            }
+    }
+}
