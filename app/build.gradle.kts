@@ -1,3 +1,12 @@
+import java.util.Properties
+
+// local.properties 파일 읽기 로직
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localProperties.load(localPropertiesFile.inputStream())
+}
+
 plugins {
     alias(libs.plugins.android.application)
 
@@ -7,6 +16,8 @@ plugins {
 android {
     buildFeatures {
         viewBinding=true
+        //BuildConfig 클래스 자동 생성
+        buildConfig = true
     }
 
     namespace = "com.example.momentrip"
@@ -24,6 +35,10 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // local.properties의 TOUR_API_KEY 값을 가져와 BuildConfig 클래스 변수로 등록
+        val apiKey = localProperties.getProperty("TOUR_API_KEY") ?: ""
+        buildConfigField("String", "TOUR_API_KEY", "\"$apiKey\"")
     }
 
     buildTypes {
@@ -51,6 +66,9 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 
+    // OkHttp Logging Interceptor
+    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+
     // Firebase BoM (버전 관리용)
     implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
 
@@ -59,4 +77,9 @@ dependencies {
 
     // Firebase Analytics (선택 사항)
     implementation("com.google.firebase:firebase-analytics")
+
+    // Retrofit (HTTP 통신용)
+    implementation("com.squareup.retrofit2:retrofit:2.9.0")
+    // Gson Converter (JSON -> Kotlin 객체 변환용)
+    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
 }

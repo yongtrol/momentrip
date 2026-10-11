@@ -1,14 +1,16 @@
-package com.example.momentrip
+package com.example.momentrip.activity
 
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.example.momentrip.R
 import com.google.android.material.button.MaterialButton
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 
-class MainActivity : AppCompatActivity() {
+class PreferenceActivity : AppCompatActivity() {
 
     // 추가: Firestore 데이터베이스 접근용 변수 선언
     private val db = FirebaseFirestore.getInstance()
@@ -59,7 +61,7 @@ class MainActivity : AppCompatActivity() {
                 // Firestore에 저장할 데이터 Map 생성
                 val userPreferenceData = hashMapOf(
                     "preferences" to selectedTags,
-                    "updatedAt" to com.google.firebase.Timestamp.now()
+                    "updatedAt" to Timestamp.now()
                 )
 
                 // Firestore의 'users' 컬렉션에 저장

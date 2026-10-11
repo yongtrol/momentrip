@@ -1,10 +1,11 @@
-package com.example.momentrip
+package com.example.momentrip.activity
 
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
+import com.example.momentrip.R
 import com.google.firebase.firestore.FirebaseFirestore
 
 class SplashActivity : AppCompatActivity() {
@@ -33,17 +34,17 @@ class SplashActivity : AppCompatActivity() {
                         startActivity(Intent(this, HomeActivity::class.java))
                     } else {
                         // 저장된 취향이 없으면 MainActivity(선택 화면)로 이동
-                        startActivity(Intent(this, MainActivity::class.java))
+                        startActivity(Intent(this, PreferenceActivity::class.java))
                     }
                 } else {
                     // 문서가 없으면 취향 선택 화면으로 이동
-                    startActivity(Intent(this, MainActivity::class.java))
+                    startActivity(Intent(this, PreferenceActivity::class.java))
                 }
                 finish() // 스플래시 화면 종료
             }
             .addOnFailureListener {
                 // 실패 시 기본적으로 취향 선택 화면으로 이동
-                startActivity(Intent(this, MainActivity::class.java))
+                startActivity(Intent(this, PreferenceActivity::class.java))
                 finish()
             }
     }

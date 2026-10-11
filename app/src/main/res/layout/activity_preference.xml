@@ -11,15 +11,16 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="선호하는 취향의 여행을 선택해 주세요"
-        android:textSize="20sp"
-        android:textStyle="bold" />
+        android:text="선호하는 여행의 취향을 선택해 주세요"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:textColor="@color/green_500" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
-        android:text="여행 테마"
+        android:text="당신의 취향"
         android:textSize="16sp"
         android:textStyle="bold" />
 
@@ -37,24 +38,30 @@
             android:id="@+id/btnFood"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="80dp"
+            android:layout_height="120dp"
             android:layout_columnWeight="1"
             android:layout_margin="6dp"
             app:cornerRadius="8dp"
             android:text="식도락"
-            android:textSize="16sp"
+            android:textSize="25sp"
+            app:strokeWidth="2dp"
+            app:strokeColor="#111111"
+            app:backgroundTint="@color/blue_100"
             android:checkable="true"/>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnFestival"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="80dp"
+            android:layout_height="120dp"
             android:layout_columnWeight="1"
             android:layout_margin="6dp"
             app:cornerRadius="8dp"
             android:text="축제/행사"
-            android:textSize="16sp"
+            android:textSize="25sp"
+            app:strokeWidth="2dp"
+            app:strokeColor="#111111"
+            app:backgroundTint="@color/blue_100"
             android:checkable="true"/>
 
         <!-- 2행 : 역사·문화재 / 가성비 -->
@@ -62,24 +69,30 @@
             android:id="@+id/btnHistoric"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="80dp"
+            android:layout_height="120dp"
             android:layout_columnWeight="1"
             android:layout_margin="6dp"
             app:cornerRadius="8dp"
             android:text="역사/문화재"
-            android:textSize="16sp"
+            android:textSize="25sp"
+            app:strokeWidth="2dp"
+            app:strokeColor="#111111"
+            app:backgroundTint="@color/blue_100"
             android:checkable="true"/>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCheap"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="80dp"
+            android:layout_height="120dp"
             android:layout_columnWeight="1"
             android:layout_margin="6dp"
             app:cornerRadius="8dp"
             android:text="가성비"
-            android:textSize="16sp"
+            android:textSize="25sp"
+            app:strokeWidth="2dp"
+            app:strokeColor="#111111"
+            app:backgroundTint="@color/blue_100"
             android:checkable="true"/>
 
         <!-- 3행 : 자연·힐링 / 액티비티 (추가 2개 선택지) -->
@@ -87,24 +100,30 @@
             android:id="@+id/btnNature"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="80dp"
+            android:layout_height="120dp"
             android:layout_columnWeight="1"
             android:layout_margin="6dp"
             app:cornerRadius="8dp"
             android:text="자연/힐링"
-            android:textSize="16sp"
+            android:textSize="25sp"
+            app:strokeWidth="2dp"
+            app:strokeColor="#111111"
+            app:backgroundTint="@color/blue_100"
             android:checkable="true"/>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnActivity"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="80dp"
+            android:layout_height="120dp"
             android:layout_columnWeight="1"
             android:layout_margin="6dp"
             app:cornerRadius="8dp"
             android:text="액티비티"
-            android:textSize="16sp"
+            android:textSize="25sp"
+            app:strokeWidth="2dp"
+            app:strokeColor="#111111"
+            app:backgroundTint="@color/blue_100"
             android:checkable="true"/>
     </GridLayout>
 
@@ -119,7 +138,7 @@
         android:id="@+id/btnSavePreference"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        app:backgroundTint="@color/black"
+        app:backgroundTint="@color/green_700"
         android:text="취향 저장하고 시작하기" />
 
 </LinearLayout>
