@@ -30,25 +30,25 @@ class PreferenceActivity : AppCompatActivity() {
         val btnCheap = findViewById<MaterialButton>(R.id.btnCheap)
         val btnNature = findViewById<MaterialButton>(R.id.btnNature)
         val btnActivity = findViewById<MaterialButton>(R.id.btnActivity)
+        val btnShopping = findViewById<MaterialButton>(R.id.btnShopping)
 
         val preferenceButtons =
-            listOf(btnFood, btnFestival, btnHistoric, btnCheap, btnNature, btnActivity)
+            listOf(btnFood, btnFestival, btnHistoric, btnCheap, btnNature, btnActivity, btnShopping)
         val btnSavePreference = findViewById<Button>(R.id.btnSavePreference)
 
         // 선택된 취향 태그 저장용 리스트
         val selectedTags = mutableListOf<String>()
 
-        // 6개 버튼 각각을 누르면 선택/해제 토글되도록 설정
+        // 7개 버튼 각각을 누르면 선택/해제 토글되도록 설정
         preferenceButtons.forEach { button ->
-            button.setOnClickListener {
-                button.isSelected = !button.isSelected
-
-                if (button.isSelected) {
-                    // 선택 시 : 버튼 색상이 채워지고 태그 리스트에 추가
-                    selectedTags.add(button.text.toString())
+            button.addOnCheckedChangeListener { btn, isChecked ->
+                val tag = btn.text.toString()
+                if (isChecked) {
+                    // 선택 시 : 색상 변경(Selector 자동 반영) 및 태그 리스트 추가
+                    selectedTags.add(tag)
                 } else {
                     // 해제 시 : 태그 리스트에서 제거
-                    selectedTags.remove(button.text.toString())
+                    selectedTags.remove(tag)
                 }
             }
         }

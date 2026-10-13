@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#66BC4E"
+    android:background="@color/white"
     android:gravity="center"
     android:orientation="vertical">
 
@@ -11,17 +11,17 @@
     <ImageView
         android:id="@+id/ivLogo"
         android:layout_width="250dp"
-        android:layout_height="150dp"
+        android:layout_height="57dp"
         android:layout_gravity="center"
-        android:src="@drawable/momentrip_title_img"
-        android:scaleType="fitCenter" />
+        android:scaleType="fitCenter"
+        android:src="@drawable/dream_travel_logo" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
         android:text="나만의 맞춤 여행 플래너"
-        android:textColor="#FFFFFF"
+        android:textColor="@color/black"
         android:textSize="20sp" />
 
 </LinearLayout>
