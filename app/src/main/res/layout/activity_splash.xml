@@ -5,7 +5,8 @@
     android:layout_height="match_parent"
     android:background="@color/white"
     android:gravity="center"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    >
 
     <!-- 로고 이미지가 있다면 ImageView로 바꾸셔도 됩니다 -->
     <ImageView

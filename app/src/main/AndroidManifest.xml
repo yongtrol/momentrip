@@ -14,9 +14,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Momentrip">
         <activity
-            android:name=".activity.SearchActivity"
-            android:exported="false" />
-        <activity
             android:name=".activity.SplashActivity"
             android:exported="true">
             <intent-filter>
@@ -25,8 +22,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".activity.MainActivity"
+            android:exported="false" />
         <activity
-            android:name=".activity.MainActivity"
+            android:name=".activity.FilterActivity"
             android:exported="false" />
         <activity
             android:name=".activity.HomeActivity"
