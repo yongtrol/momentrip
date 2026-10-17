@@ -37,19 +37,6 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent" />
 
-            <!-- 상단 우측 개수 (3개 선택됨) -->
-            <TextView
-                android:id="@+id/tvSelectedCount"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="3개 선택됨"
-                android:textColor="#E3F2FD"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                app:layout_constraintBottom_toBottomOf="@id/tvBadge"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="@id/tvBadge" />
-
             <!-- 타이틀 (여행자님의 최적 테마) -->
             <TextView
                 android:id="@+id/tvTitle"
@@ -70,7 +57,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:text="선택하신 취향을 기반으로 대전의 가볼 만한 곳을 추천해드려요."
+                android:text="선택하신 취향을 기반으로 여행지를 추천해드려요."
                 android:textColor="#E3F2FD"
                 android:textSize="13sp"
                 app:layout_constraintEnd_toEndOf="parent"
@@ -91,39 +78,6 @@
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toBottomOf="@id/tvSubTitle">
-
-                <com.google.android.material.chip.Chip
-                    style="@style/Widget.Material3.Chip.Assist"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="🍴 #식도락/맛집"
-                    android:textColor="#1976D2"
-                    android:textStyle="bold"
-                    app:chipBackgroundColor="#FFFFFF"
-                    app:chipCornerRadius="16dp"
-                    app:chipStrokeWidth="0dp" />
-
-                <com.google.android.material.chip.Chip
-                    style="@style/Widget.Material3.Chip.Assist"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="🏔️ #자연/풍경"
-                    android:textColor="#1976D2"
-                    android:textStyle="bold"
-                    app:chipBackgroundColor="#FFFFFF"
-                    app:chipCornerRadius="16dp"
-                    app:chipStrokeWidth="0dp" />
-
-                <com.google.android.material.chip.Chip
-                    style="@style/Widget.Material3.Chip.Assist"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="🌷 #힐링/휴식"
-                    android:textColor="#1976D2"
-                    android:textStyle="bold"
-                    app:chipBackgroundColor="#FFFFFF"
-                    app:chipCornerRadius="16dp"
-                    app:chipStrokeWidth="0dp" />
 
             </com.google.android.material.chip.ChipGroup>
 

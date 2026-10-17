@@ -13,7 +13,7 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHomeBinding
 
     private val db = FirebaseFirestore.getInstance()
-    private val tempUserId = "test_user_01"
+    private val UserId = "test_user_01"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,7 +24,7 @@ class HomeActivity : AppCompatActivity() {
 
 
         //  1) Firestore에서 'test_user_01'의 취향 데이터를 가져와 텍스트 뷰에 표시
-        db.collection("users").document(tempUserId)
+        db.collection("users").document(UserId)
             .get()
             .addOnSuccessListener { document ->
                 if (document != null && document.exists()) {
