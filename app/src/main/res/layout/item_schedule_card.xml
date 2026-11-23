@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp">
+
+    <!-- 뒤쪽 레이어: 삭제 버튼 (카드를 왼쪽으로 밀면 드러남) -->
+    <TextView
+        android:id="@+id/btn_delete_item"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="center_vertical|end"
+        android:layout_marginEnd="16dp"
+        android:background="@drawable/bg_blue_circle"
+        android:backgroundTint="#C7FF3B30"
+        android:contentDescription="삭제"
+        android:gravity="center"
+        android:text="✕"
+        android:textColor="@android:color/white"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <!-- 앞쪽 레이어: 기존 카드 (이 부분이 좌우로 밀림) -->
+    <LinearLayout
+        android:id="@+id/card_foreground"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@android:color/white"
+        android:padding="16dp"
+        android:elevation="2dp">
+
+        <!--  순서  -->
+        <TextView
+            android:id="@+id/tv_item_order"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:text="@string/schedule_num"
+            android:textColor="@android:color/white"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:background="@drawable/bg_blue_circle"
+            android:layout_marginEnd="16dp" />
+
+        <!-- 텍스트 정보(목록메인 칸) -->
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <!-- 제목 바로 옆에 연필을 붙이는 영역 -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/tv_item_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/schedule_subname"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:textColor="#111111"
+                    app:layout_constrainedWidth="true"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/btn_edit_item"
+                    app:layout_constraintHorizontal_bias="0"
+                    app:layout_constraintHorizontal_chainStyle="packed"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <!-- 연필 - 누르면 수정 -: 아이콘은 16dp 그대로, 터치 영역만 28dp로 넓힘 -->
+                <ImageView
+                    android:id="@+id/btn_edit_item"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="제목 수정"
+                    android:padding="6dp"
+                    android:src="@android:drawable/ic_menu_edit"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toEndOf="@id/tv_item_title"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:tint="#666666" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <TextView
+                android:id="@+id/tv_item_desc"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/schedule_locate"
+                android:textSize="13sp"
+                android:textColor="#666666"
+                android:layout_marginTop="4dp" />
+        </LinearLayout>
+
+        <!-- 삼선바? : 잡고 위아래로 끌면 순서가 바뀜 (아이콘은 24dp, 터치 영역만 36dp) -->
+        <ImageView
+            android:id="@+id/iv_drag_handle"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="4dp"
+            android:contentDescription="순서 변경"
+            android:padding="6dp"
+            android:src="@android:drawable/ic_menu_sort_by_size"
+            app:tint="#888888" />
+
+    </LinearLayout>
+
+</FrameLayout>

@@ -22,11 +22,11 @@ data class ItemWrapper(
 
 // 앱에서 실제로 사용할 장소 아이템
 data class PlaceItem(
-    @SerializedName("contentid") val contentId: String,
-    @SerializedName("contenttypeid") val contentTypeId: String,
-    @SerializedName("title") val title: String,
-    @SerializedName("addr1") val address: String?,
-    @SerializedName("firstimage") val imageUrl: String?,
-    @SerializedName("mapx") val mapX: String?,
-    @SerializedName("mapy") val mapY: String?
+    @SerializedName("contentid") val contentId: String, // 고유 아이디
+    @SerializedName("contenttypeid") val contentTypeId: String, //종 류
+    @SerializedName("title") val title: String, // 이름
+    @SerializedName("addr1") val address: String?, // 주소
+    @SerializedName("firstimage") val imageUrl: String?, // 썸네일
+    @SerializedName("mapx") val mapX: String?, // 경도
+    @SerializedName("mapy") val mapY: String? // 위도
 )
