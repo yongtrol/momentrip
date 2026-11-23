@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.example.momentrip.application.MyApplication.Companion.auth
 import com.example.momentrip.databinding.ActivityHomeBinding
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -13,7 +14,9 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var binding: ActivityHomeBinding
 
     private val db = FirebaseFirestore.getInstance()
-    private val UserId = "test_user_01"
+    val currentUser = com.example.momentrip.application.MyApplication.auth.currentUser
+    val UserId = currentUser?.uid ?: "test_user_01"
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -23,7 +26,7 @@ class HomeActivity : AppCompatActivity() {
         setContentView(binding.root)
 
 
-        //  1) Firestore에서 'test_user_01'의 취향 데이터를 가져와 텍스트 뷰에 표시
+        //  1) Firestore에서 'user'의 취향 데이터를 가져와 텍스트 뷰에 표시
         db.collection("users").document(UserId)
             .get()
             .addOnSuccessListener { document ->
@@ -42,16 +45,7 @@ class HomeActivity : AppCompatActivity() {
                 Toast.makeText(this, "불러오기 실패: ${e.message}", Toast.LENGTH_SHORT).show()
             }
 
-        //  2) '취향 다시 선택하기' 버튼 누를 때의 동작
-        binding.btnResetPreference.setOnClickListener {
-            // PreferenceActivity(취향 선택 화면)로 화면 전환
-            val intent = Intent(this, PreferenceActivity::class.java)
-            intent.putExtra("isEditMode", true)
-            startActivity(intent)
-            finish() // 현재 HomeActivity는 종료하여 뒤로가기 눌렀을 때 다시 안 나오게 함
-        }
-
-        // 3) '메인으로 이동' 버튼 누를 때의 동작
+        // 2) '메인으로 이동' 버튼 누를 때의 동작
         binding.btnGoMain.setOnClickListener {
             val intent = Intent(this, MainActivity::class.java)
             startActivity(intent)
