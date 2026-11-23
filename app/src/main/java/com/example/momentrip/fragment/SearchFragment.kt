@@ -17,6 +17,19 @@ import com.example.momentrip.databinding.PopupFilterMenuBinding
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlin.toString
+import android.util.Log
+import android.view.inputmethod.EditorInfo
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.momentrip.BuildConfig
+import com.example.momentrip.adapter.TouristAdapter
+import com.example.momentrip.model.PlaceItem
+import com.example.momentrip.network.RetrofitClient
+import com.example.momentrip.repository.FilterRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
 
 
 class SearchFragment : Fragment() {
@@ -40,6 +53,90 @@ class SearchFragment : Fragment() {
 
         initChipGroup()
         initFilterBottomSheet()
+        initPlaceList()
+        initSearchBox()
+
+        // 처음 들어왔을 때 '전체' 목록 표시
+        loadPlaces()
+    }
+
+    private val touristAdapter = TouristAdapter()
+    private var loadJob: Job? = null
+
+    private fun initPlaceList() {
+        binding.rvPlaceList.layoutManager = LinearLayoutManager(requireContext())
+        binding.rvPlaceList.adapter = touristAdapter
+    }
+
+    private fun initSearchBox() {
+        binding.etSearchKeyword.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                loadPlaces()
+                true
+            } else false
+        }
+    }
+
+    /**
+     * 검색어 + 선택된 카테고리로 TourAPI 조회 후 목록 갱신
+     * - 검색어 없음: areaBasedList2 (목록 조회)
+     * - 검색어 있음: searchKeyword2 (키워드 검색)
+     * - 카테고리가 여러 개면 카테고리별로 요청 후 합침 (API가 contentTypeId를 1개만 받음)
+     */
+    private fun loadPlaces() {
+        val apiKey = BuildConfig.TOUR_API_KEY
+        if (apiKey.isBlank()) {
+            Log.e("SearchFragment", "TOUR_API_KEY가 없습니다. local.properties에 추가해 주세요.")
+            return
+        }
+
+        val keyword = binding.etSearchKeyword.text.toString().trim()
+        val typeIds: List<String?> = if (selectedCategories.contains("전체")) {
+            listOf(null)
+        } else {
+            selectedCategories.map { FilterRepository.mapPreferenceToContentTypeId(it) }
+                .distinct()
+        }
+
+        loadJob?.cancel()
+        loadJob = viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val results = typeIds.map { typeId ->
+                    async {
+                        val response = if (keyword.isEmpty()) {
+                            RetrofitClient.tourApiService.getAreaBasedPlaces(
+                                serviceKey = apiKey,
+                                contentTypeId = typeId
+                            )
+                        } else {
+                            RetrofitClient.tourApiService.searchPlaces(
+                                serviceKey = apiKey,
+                                keyword = keyword,
+                                contentTypeId = typeId
+                            )
+                        }
+                        if (!response.isSuccessful) {
+                            Log.e("SearchFragment", "API 실패 ${response.code()}: ${response.errorBody()?.string()}")
+                        }
+                        response.body()?.response?.body?.items?.itemList.orEmpty()
+                    }
+                }.awaitAll()
+
+                val places: List<PlaceItem> = results.flatten().distinctBy { it.contentId }
+                if (_binding == null) return@launch
+                touristAdapter.submitList(places)
+                if (places.isEmpty()) {
+                    Toast.makeText(requireContext(), "검색 결과가 없습니다.", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("SearchFragment", "통신 중 예외 발생", e)
+                if (_binding != null) {
+                    Toast.makeText(requireContext(), "목록을 불러오지 못했습니다.", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     private fun initChipGroup() {
@@ -152,8 +249,8 @@ class SearchFragment : Fragment() {
     }
 
     private fun onCategoriesChanged(categories: Set<String>) {
-        // TODO: Firestore 다중 조건 필터링 실행
-        // 예: categories가 ["식도락", "액티비티"]를 포함하고 있는 경우
+        // 카테고리가 바뀌면 TourAPI 다시 조회
+        loadPlaces()
     }
 
     override fun onDestroyView() {
