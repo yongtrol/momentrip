@@ -5,7 +5,7 @@
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:paddingHorizontal="16dp"
-    android:paddingTop="30dp">
+    android:paddingTop="100dp">
 
     <!-- 1. 상단 블루 취향 테마 카드 -->
     <com.google.android.material.card.MaterialCardView

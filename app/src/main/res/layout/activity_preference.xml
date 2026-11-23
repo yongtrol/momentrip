@@ -14,7 +14,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="선호하는 여행의 취향을 \n선택해 주세요"
+        android:text="선호하는 여행의 \n취향을 선택해 주세요"
         android:textSize="25sp"
         android:textStyle="bold"
         android:textColor="@color/black" />
@@ -23,7 +23,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="5dp"
-        android:text="동시에 여러 개를 선택할 수 있어요."
+        android:text="당신의 취향"
         android:textSize="13sp" />
 
     <!-- 💡 가운데 6개 사각형 선택 버튼 영역 (2열 3행) -->
@@ -36,8 +36,9 @@
         android:rowCount="3">
 
         <!-- 1행 : 식도락 / 축제·행사 -->
+
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnNature"
+            android:id="@+id/btnFood"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
             android:layout_height="140dp"
@@ -45,46 +46,13 @@
             android:layout_column="0"
             android:layout_columnWeight="1"
             android:layout_margin="6dp"
-            app:cornerRadius="15dp"
-            android:fontFamily="@font/nanumsquare_exbold"
-            android:text="#자연 #힐링"
-            android:textSize="20sp"
-            android:textColor="@color/black"
-            android:textStyle="bold"
-            app:backgroundTint="@color/gray_50"
-            android:checkable="true"/>
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnFood"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="140dp"
-            android:layout_columnWeight="1"
-            android:layout_margin="6dp"
             android:checkable="true"
-            android:fontFamily="@font/nanumsquare_exbold"
-            android:text="#식도락"
+            android:text="#맛집 #카페"
             android:textColor="@color/black"
             android:textSize="20sp"
             android:textStyle="bold"
             app:backgroundTint="@color/gray_50"
             app:cornerRadius="15dp" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCheap"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="140dp"
-            android:layout_columnWeight="1"
-            android:layout_margin="6dp"
-            app:cornerRadius="15dp"
-            android:fontFamily="@font/nanumsquare_exbold"
-            android:text="#가성비"
-            android:textSize="20sp"
-            android:textColor="@color/black"
-            android:textStyle="bold"
-            app:backgroundTint="@color/gray_50"
-            android:checkable="true"/>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnFestival"
@@ -94,8 +62,55 @@
             android:layout_columnWeight="1"
             android:layout_margin="6dp"
             app:cornerRadius="15dp"
-            android:fontFamily="@font/nanumsquare_exbold"
             android:text="#축제 #행사"
+            android:textSize="20sp"
+            android:textColor="@color/black"
+            android:textStyle="bold"
+            app:backgroundTint="@color/gray_50"
+            android:checkable="true"/>
+
+        <!-- 2행 : 역사·문화재 / 가성비 -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnHistoric"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="140dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="6dp"
+            android:layout_marginTop="-7dp"
+            app:cornerRadius="15dp"
+            android:text="#전시 #문화\n#실내"
+            android:textSize="20sp"
+            android:textColor="@color/black"
+            android:textStyle="bold"
+            app:backgroundTint="@color/gray_50"
+            android:checkable="true"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCheap"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="140dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="6dp"
+            app:cornerRadius="15dp"
+            android:text="#가성비"
+            android:textSize="20sp"
+            android:textColor="@color/black"
+            android:textStyle="bold"
+            app:backgroundTint="@color/gray_50"
+            android:checkable="true"/>
+
+        <!-- 3행 : 자연·힐링 / 액티비티 (추가 2개 선택지) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnNature"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="140dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="6dp"
+            app:cornerRadius="15dp"
+            android:text="#자연 #휴식\n#명소"
             android:textSize="20sp"
             android:textColor="@color/black"
             android:textStyle="bold"
@@ -110,8 +125,7 @@
             android:layout_columnWeight="1"
             android:layout_margin="6dp"
             app:cornerRadius="15dp"
-            android:fontFamily="@font/nanumsquare_exbold"
-            android:text="#액티비티"
+            android:text="#액티비티 \n#스포츠"
             android:textSize="20sp"
             android:textColor="@color/black"
             android:textStyle="bold"
@@ -119,22 +133,19 @@
             android:checkable="true"/>
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnHistoric"
+            android:id="@+id/btnShopping"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
             android:layout_height="140dp"
             android:layout_columnWeight="1"
             android:layout_margin="6dp"
             app:cornerRadius="15dp"
-            android:fontFamily="@font/nanumsquare_exbold"
-            android:text="#역사 #문화재"
+            android:text="#쇼핑 #시장"
             android:textSize="20sp"
             android:textColor="@color/black"
             android:textStyle="bold"
             app:backgroundTint="@color/gray_50"
             android:checkable="true"/>
-
-
     </GridLayout>
 
     <!-- 남은 중앙/하단 여백 밀어내기 -->

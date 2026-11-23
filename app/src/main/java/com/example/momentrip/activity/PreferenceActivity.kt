@@ -14,13 +14,13 @@ class PreferenceActivity : AppCompatActivity() {
 
     // 추가: Firestore 데이터베이스 접근용 변수 선언
     private val db = FirebaseFirestore.getInstance()
-    val currentUser = com.example.momentrip.application.MyApplication.auth.currentUser
-    val userId = currentUser?.uid ?: "test_user_01"
 
-    private var isFirstTime = true
+    // 임시 사용자 ID (나중에 로그인 UID로 대체)
+    private val tempUserId = "test_user_01"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         setContentView(R.layout.activity_preference)
 
         // 6개 사각형 버튼 및 하단 저장 버튼 연결
@@ -30,10 +30,12 @@ class PreferenceActivity : AppCompatActivity() {
         val btnCheap = findViewById<MaterialButton>(R.id.btnCheap)
         val btnNature = findViewById<MaterialButton>(R.id.btnNature)
         val btnActivity = findViewById<MaterialButton>(R.id.btnActivity)
+        val btnShopping = findViewById<MaterialButton>(R.id.btnShopping)
 
         val preferenceButtons =
-            listOf(btnFood, btnFestival, btnHistoric, btnCheap, btnNature, btnActivity)
+            listOf(btnFood, btnFestival, btnHistoric, btnCheap, btnNature, btnActivity, btnShopping)
         val btnSavePreference = findViewById<Button>(R.id.btnSavePreference)
+
         // 선택된 취향 태그 저장용 리스트
         val selectedTags = mutableListOf<String>()
 
@@ -51,30 +53,10 @@ class PreferenceActivity : AppCompatActivity() {
             }
         }
 
-        // 기존 데이터가 있는지 확인.
-        db.collection("users").document(userId).get()
-            .addOnSuccessListener { document ->
-                if (document.exists() && document.contains("preferences")) {
-                    isFirstTime = false
-                    btnSavePreference.text = "취향 수정하기"
-
-                    // 기존 선택 태그들 체크 상태 복원
-                    val savedTags = document.get("preferences") as? List<String> ?: emptyList()
-                    preferenceButtons.forEach { button ->
-                        if (savedTags.contains(button.text.toString())) {
-                            button.isChecked = true
-                        }
-                    }
-                } else {
-                    isFirstTime = true
-                    btnSavePreference.text = "취향 저장하기"
-                }
-            }
-
         // 저장 버튼 클릭 시 토스트로 출력
         btnSavePreference.setOnClickListener {
             if (selectedTags.isEmpty()) {
-                toast("하나 이상의 취향을 선택해 주세요!")
+                Toast.makeText(this, "하나 이상의 취향을 선택해 주세요!", Toast.LENGTH_SHORT).show()
             } else {
                 // Firestore에 저장할 데이터 Map 생성
                 val userPreferenceData = hashMapOf(
@@ -83,32 +65,21 @@ class PreferenceActivity : AppCompatActivity() {
                 )
 
                 // Firestore의 'users' 컬렉션에 저장
-                db.collection("users").document(userId)
-                    .set(userPreferenceData, com.google.firebase.firestore.SetOptions.merge())
+                db.collection("users").document(tempUserId)
+                    .set(userPreferenceData)
                     .addOnSuccessListener {
-                        if (isFirstTime) {
-                            // 최초 등록: 메인(홈) 화면으로 진입
-                            toast("취향이 성공적으로 저장되었습니다!")
-                            val intent = Intent(this, HomeActivity::class.java)
-                            startActivity(intent)
-                            finish()
-                        } else {
-                            // 정보가 이미 있던 경우(갱신): FavoriteFragment로 복귀
-                            toast("취향이 수정되었습니다!")
-                            // FavoriteFragment에서 열었던 경우 finish()로 복귀 가능
-                            finish()
-                        }
+                        Toast.makeText(this, "취향이 성공적으로 저장되었습니다!", Toast.LENGTH_SHORT).show()
+
+                        val intent = Intent(this, HomeActivity::class.java)
+                        startActivity(intent)
+                        finish() // 취향 선택화면 종료 되면서 HomeActivity로 이동
                     }
                     .addOnFailureListener { e ->
-                        toast("저장 실패: ${e.message}")
+                        Toast.makeText(this, "저장 실패: ${e.message}", Toast.LENGTH_SHORT).show()
                     }
 
             }
         }
 
-    }
-
-    private fun toast(message: String, long: Boolean = false) {
-        Toast.makeText(this, message, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
     }
 }

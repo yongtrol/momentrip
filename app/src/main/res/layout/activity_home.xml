@@ -34,13 +34,17 @@
         android:textColor="#6750A4" />
 
     <Button
+        android:id="@+id/btnResetPreference"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="48dp"
+        android:text="취향 다시 선택하기" />
+
+    <Button
         android:id="@+id/btnGoMain"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:paddingTop="10dp"
-        android:paddingBottom="10dp"
-        android:textSize="20dp"
-        android:layout_marginTop="20dp"
+        android:layout_marginTop="5dp"
         android:text="메인 화면으로 이동" />
 
 </LinearLayout>
