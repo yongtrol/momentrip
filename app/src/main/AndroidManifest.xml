@@ -5,14 +5,20 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
+        android:name=".application.MyApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@drawable/momentrip_title_img"
         android:label="@string/app_name"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:roundIcon="@drawable/momentrip_title_img"
         android:supportsRtl="true"
         android:theme="@style/Theme.Momentrip">
+
+        <!-- 네이버 지도 Client ID (local.properties의 NAVER_MAP_CLIENT_ID) -->
+        <meta-data
+            android:name="com.naver.maps.map.NCP_KEY_ID"
+            android:value="${NAVER_MAP_CLIENT_ID}" />
         <activity
             android:name=".activity.SplashActivity"
             android:exported="true">
@@ -22,17 +28,28 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".activity.MainActivity"
+        <activity
+            android:name=".activity.LoginActivity"
+            android:exported="true" />
+        <activity
+            android:name=".activity.HomeActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activity.MainActivity"
             android:exported="false" />
         <activity
             android:name=".activity.FilterActivity"
             android:exported="false" />
         <activity
-            android:name=".activity.HomeActivity"
+            android:name=".activity.PreferenceActivity"
             android:exported="false" />
         <activity
-            android:name=".activity.PreferenceActivity"
-            android:exported="false"></activity>
+            android:name=".activity.CreateScheduleActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".activity.ScheduleActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
