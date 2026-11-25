@@ -13,6 +13,7 @@ import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.momentrip.BuildConfig
 import com.example.momentrip.R
 import com.example.momentrip.adapter.TouristAdapter
 import com.example.momentrip.application.MyApplication
@@ -45,7 +46,8 @@ class SearchFragment : Fragment() {
     private val db = FirebaseFirestore.getInstance()
     private val userId = MyApplication.auth.currentUser?.uid ?: "test_user_01"
 
-    private val serviceKey = "f02d8e4d16627876914209a4f92baf3e6c511ec0ac6129a6ae30d36b1da13d19"
+    // TourAPI 인증키: local.properties의 TOUR_API_KEY (코드/Git에 키를 직접 쓰지 않음)
+    private val serviceKey = BuildConfig.TOUR_API_KEY
 
     private val preferenceToSearchChipMap = mapOf(
         "#자연 #힐링" to "자연/힐링",
