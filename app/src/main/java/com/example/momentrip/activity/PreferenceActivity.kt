@@ -7,6 +7,12 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.example.momentrip.R
 import com.google.android.material.button.MaterialButton
+import android.content.res.ColorStateList
+import android.graphics.Color
+import androidx.core.content.ContextCompat
+import com.example.momentrip.repository.RegionRepository
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -51,9 +57,21 @@ class PreferenceActivity : AppCompatActivity() {
             }
         }
 
+        // 선호 지역 칩 (RegionRepository의 지역 목록, 여러 개 선택 가능)
+        val chipGroupRegions = findViewById<ChipGroup>(R.id.chipGroupRegions)
+        val regionChips = RegionRepository.REGIONS.map { region ->
+            createRegionChip(region).also { chipGroupRegions.addView(it) }
+        }
+
         // 기존 데이터가 있는지 확인.
         db.collection("users").document(userId).get()
             .addOnSuccessListener { document ->
+                // 기존 선호 지역 복원
+                val savedRegions = document.get("regions") as? List<String> ?: emptyList()
+                regionChips.forEach { chip ->
+                    chip.isChecked = savedRegions.contains(chip.text.toString())
+                }
+
                 if (document.exists() && document.contains("preferences")) {
                     isFirstTime = false
                     btnSavePreference.text = "취향 수정하기"
@@ -77,8 +95,12 @@ class PreferenceActivity : AppCompatActivity() {
                 toast("하나 이상의 취향을 선택해 주세요!")
             } else {
                 // Firestore에 저장할 데이터 Map 생성
+                // 선호 지역: 카테고리(preferences)와 섞이지 않도록 별도 필드(regions)에 저장
+                val selectedRegions = regionChips.filter { it.isChecked }.map { it.text.toString() }
+
                 val userPreferenceData = hashMapOf(
                     "preferences" to selectedTags,
+                    "regions" to selectedRegions,
                     "updatedAt" to Timestamp.now()
                 )
 
@@ -106,6 +128,22 @@ class PreferenceActivity : AppCompatActivity() {
             }
         }
 
+    }
+
+    /** 선호 지역 선택 칩: 선택하면 파란 배경 + 흰 글씨 */
+    private fun createRegionChip(region: String): Chip {
+        val checkedBg = Color.parseColor("#2563EB")
+        val defaultBg = ContextCompat.getColor(this, R.color.gray_50)
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+
+        return Chip(this).apply {
+            text = region
+            isCheckable = true
+            isCheckedIconVisible = false
+            chipBackgroundColor = ColorStateList(states, intArrayOf(checkedBg, defaultBg))
+            setTextColor(ColorStateList(states, intArrayOf(Color.WHITE, Color.BLACK)))
+            chipStrokeWidth = 0f
+        }
     }
 
     private fun toast(message: String, long: Boolean = false) {

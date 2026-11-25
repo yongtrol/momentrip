@@ -10,6 +10,7 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.example.momentrip.R
 import com.example.momentrip.model.PlaceItem
+import com.example.momentrip.repository.RegionRepository
 
 class TouristAdapter(
     private val places: MutableList<PlaceItem> = mutableListOf(),
@@ -43,22 +44,8 @@ class TouristAdapter(
         holder.address.text = if (!place.address.isNullOrBlank()) place.address else "주소 정보 없음"
 
         // 2. 지역 배지 (주소의 첫 단어 파싱: 예 "서울특별시 용산구..." -> "서울")
-        val addr = place.address ?: ""
-        val region = when {
-            addr.startsWith("제주") -> "제주"
-            addr.startsWith("강원") || addr.contains("강릉") || addr.contains("속초") -> "강원"
-            addr.startsWith("부산") -> "부산"
-            addr.startsWith("서울") -> "서울"
-            addr.startsWith("경기") -> "경기"
-            addr.startsWith("인천") -> "인천"
-            addr.startsWith("경북") || addr.contains("경주") -> "경북"
-            addr.startsWith("전남") || addr.contains("신안") || addr.contains("진도") -> "전남"
-            addr.startsWith("경남") || addr.contains("창원") || addr.contains("거제") -> "경남"
-            addr.startsWith("전북") || addr.contains("부안") -> "전북"
-            addr.length >= 2 -> addr.substring(0, 2)
-            else -> "전국"
-        }
-        holder.region.text = region
+        //    (판별 규칙은 RegionRepository에서 취향·검색 필터와 같이 관리)
+        holder.region.text = RegionRepository.regionOf(place.address)
 
         // 3. 카테고리 태그 (contentTypeId 매핑 또는 기본 태그)
         holder.tag.text = getCategoryName(place.contentTypeId)

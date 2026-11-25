@@ -55,8 +55,12 @@ class FavoriteFragment : Fragment() {
                 if (document != null && document.exists()) {
                     @Suppress("UNCHECKED_CAST")
                     val preferences = document.get("preferences") as? List<String> ?: emptyList()
+                    @Suppress("UNCHECKED_CAST")
+                    val regions = document.get("regions") as? List<String> ?: emptyList()
 
+                    if (_binding == null) return@addOnSuccessListener
                     updatePreferenceChips(preferences)
+                    addRegionChips(regions)
                 }
             }
             .addOnFailureListener { exception ->
@@ -94,6 +98,26 @@ class FavoriteFragment : Fragment() {
                 isCheckable = false
             }
 
+            binding.chipGroupPreferences.addView(chip)
+        }
+    }
+
+    /** 선호 지역 칩: 검색 결과의 지역 배지와 같은 스타일 (반투명 검정 배경 + 흰 글씨) */
+    private fun addRegionChips(regions: List<String>) {
+        regions.forEach { region ->
+            val chip = Chip(requireContext()).apply {
+                text = "📍 $region"
+                setTextColor(Color.WHITE)
+                chipBackgroundColor = android.content.res.ColorStateList.valueOf(Color.parseColor("#99000000"))
+                shapeAppearanceModel = shapeAppearanceModel.toBuilder()
+                    .setAllCornerSizes(16 * resources.displayMetrics.density)
+                    .build()
+                isSingleLine = true
+                ellipsize = null
+                chipStrokeWidth = 0f
+                isClickable = false
+                isCheckable = false
+            }
             binding.chipGroupPreferences.addView(chip)
         }
     }

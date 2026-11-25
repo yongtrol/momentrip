@@ -20,6 +20,7 @@ import com.example.momentrip.databinding.FragmentSearchBinding
 import com.example.momentrip.databinding.PopupFilterMenuBinding
 import com.example.momentrip.model.PlaceItem
 import com.example.momentrip.network.RetrofitClient
+import com.example.momentrip.repository.RegionRepository
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Job
@@ -38,6 +39,8 @@ class SearchFragment : Fragment() {
     private lateinit var chipButtons: List<Button>
     private val selectedCategories = mutableSetOf<String>()
     private var searchJob: Job? = null
+    // 취향에서 고른 선호 지역 (Firestore users/{uid}.regions). 비어 있으면 전국
+    private val selectedRegions = mutableListOf<String>()
 
     private val db = FirebaseFirestore.getInstance()
     private val userId = MyApplication.auth.currentUser?.uid ?: "test_user_01"
@@ -99,6 +102,10 @@ class SearchFragment : Fragment() {
                 if (!isAdded || _binding == null) return@addOnSuccessListener
 
                     selectedCategories.clear()
+
+                // 선호 지역 (취향 화면에서 저장)
+                selectedRegions.clear()
+                selectedRegions.addAll(document.get("regions") as? List<String> ?: emptyList())
 
                 if (document.exists() && document.contains("preferences")) {
                     val rawTags = document.get("preferences") as? List<String> ?: emptyList()
@@ -176,69 +183,61 @@ class SearchFragment : Fragment() {
                 Log.d("SearchFragment", "API 요청 시작 -> 키워드: '$keyword', contentTypeId: $contentTypeIds")
 
                 val combinedList = mutableListOf<PlaceItem>()
-                // 1. '전체'이거나 필터 코드가 없을 때: 단일 조회 (contentTypeId = null)
-                if (contentTypeIds.isEmpty()) {
-                    val response = if (keyword.isNotEmpty()) {
-                        RetrofitClient.tourApiService.searchPlaces(
-                            serviceKey = serviceKey,
-                            keyword = keyword,
-                            contentTypeId = null
-                        )
-                    } else {
-                        RetrofitClient.tourApiService.getAreaBasedPlaces(
-                            serviceKey = serviceKey,
-                            contentTypeId = null
-                        )
-                    }
 
-                    if (response.isSuccessful) {
-                        val items = response.body()?.response?.body?.items?.itemList ?: emptyList()
-                        combinedList.addAll(items)
-                    }
-                }
-                // 2. 카테고리가 1개 이상 선택되었을 때: 각각의 카테고리를 병렬로 비동기 호출
-                else {
-                    val results = kotlinx.coroutines.coroutineScope {
-                        val deferredList = contentTypeIds.map { typeId ->
-                            async(kotlinx.coroutines.Dispatchers.IO) {
-                                try {
-                                    val response = if (keyword.isNotEmpty()) {
-                                        RetrofitClient.tourApiService.searchPlaces(
-                                            serviceKey = serviceKey,
-                                            keyword = keyword,
-                                            contentTypeId = typeId
-                                        )
-                                    } else {
-                                        RetrofitClient.tourApiService.getAreaBasedPlaces(
-                                            serviceKey = serviceKey,
-                                            contentTypeId = typeId
-                                        )
-                                    }
+                // 카테고리 × 선호 지역 조합마다 병렬 호출
+                //  - 카테고리가 없으면('전체') contentTypeId = null 한 번
+                //  - 선호 지역이 없으면 areaCode = null(전국) 한 번
+                val typeIds: List<String?> = contentTypeIds.ifEmpty { listOf(null) }
+                val areaCodes: List<String?> = selectedRegions
+                    .mapNotNull { RegionRepository.areaCodeOf(it) }
+                    .distinct()
+                    .ifEmpty { listOf(null) }
+                val requests = typeIds.flatMap { typeId -> areaCodes.map { area -> typeId to area } }
 
-                                    if (response.isSuccessful) {
-                                        response.body()?.response?.body?.items?.itemList ?: emptyList()
-                                    } else {
-                                        emptyList()
-                                    }
-                                } catch (e: Exception) {
-                                    Log.e("SearchFragment", "카테고리($typeId) 호출 실패", e)
+                val results = kotlinx.coroutines.coroutineScope {
+                    val deferredList = requests.map { (typeId, area) ->
+                        async(kotlinx.coroutines.Dispatchers.IO) {
+                            try {
+                                val response = if (keyword.isNotEmpty()) {
+                                    RetrofitClient.tourApiService.searchPlaces(
+                                        serviceKey = serviceKey,
+                                        keyword = keyword,
+                                        contentTypeId = typeId,
+                                        areaCode = area
+                                    )
+                                } else {
+                                    RetrofitClient.tourApiService.getAreaBasedPlaces(
+                                        serviceKey = serviceKey,
+                                        contentTypeId = typeId,
+                                        areaCode = area
+                                    )
+                                }
+
+                                if (response.isSuccessful) {
+                                    response.body()?.response?.body?.items?.itemList ?: emptyList()
+                                } else {
+                                    Log.e("SearchFragment", "호출 실패(카테고리 $typeId, 지역 $area): HTTP ${response.code()}")
                                     emptyList()
                                 }
+                            } catch (e: Exception) {
+                                Log.e("SearchFragment", "호출 실패(카테고리 $typeId, 지역 $area)", e)
+                                emptyList()
                             }
                         }
-
-                        // Collection<Deferred<T>>에 바로 awaitAll() 호출 가능
-                        deferredList.awaitAll()
                     }
 
-                    combinedList.addAll(results.flatten())
+                    // Collection<Deferred<T>>에 바로 awaitAll() 호출 가능
+                    deferredList.awaitAll()
                 }
+                combinedList.addAll(results.flatten())
 
                 if (!isAdded || _binding == null) return@launch
 
                 // 중복 항목 제거 (contentId 기준)
+                // 선호 지역이 있으면 주소로 한 번 더 걸러서, 배지와 같은 지역만 표시
                 val distinctList = combinedList
                     .distinctBy { it.contentId }
+                    .filter { selectedRegions.isEmpty() || RegionRepository.regionOf(it.address) in selectedRegions }
                     .sortedBy { it.title ?: "" }
 
                 Log.d("SearchFragment", "최종 바인딩 데이터 개수: ${distinctList.size}")

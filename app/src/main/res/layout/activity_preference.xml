@@ -26,6 +26,19 @@
         android:text="동시에 여러 개를 선택할 수 있어요."
         android:textSize="13sp" />
 
+    <!-- 취향 버튼 + 선호 지역: 화면이 작아도 스크롤되도록 -->
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="16dp">
+
     <!-- 💡 가운데 6개 사각형 선택 버튼 영역 (2열 3행) -->
     <GridLayout
         android:id="@+id/gridPreference"
@@ -137,11 +150,35 @@
 
     </GridLayout>
 
-    <!-- 남은 중앙/하단 여백 밀어내기 -->
-    <View
+    <!-- 선호 지역 (여러 개 선택 가능, 선택 안 해도 됨) -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:layout_marginTop="24dp"
+        android:text="선호 지역"
+        android:textColor="@color/black"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:layout_marginTop="4dp"
+        android:text="가고 싶은 지역을 고르면 검색 결과를 그 지역으로 보여드려요. (선택 안 하면 전국)"
+        android:textSize="12sp" />
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/chipGroupRegions"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="6dp"
+        android:layout_marginTop="10dp"
+        app:chipSpacingHorizontal="8dp" />
+
+    </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <!-- 최하단 취향 저장 버튼 -->
     <com.google.android.material.button.MaterialButton
