@@ -13,8 +13,8 @@
 
     <!-- 핀 본체 -->
     <path
-        android:fillColor="#0066FF"
+        android:fillColor="@color/emerald"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="1.2"
+        android:strokeWidth="0.9"
         android:pathData="M12,1C6,1 1,5.9 1,12C1,19.3 12,31 12,31C12,31 23,19.3 23,12C23,5.9 18,1 12,1Z" />
 </vector>
