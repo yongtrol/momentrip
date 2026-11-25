@@ -46,7 +46,8 @@ class FavoriteFragment : Fragment() {
     }
 
     private fun loadUserPreferencesFromFirestore() {
-        val userId = "test_user_01"
+        val currentUser = com.example.momentrip.application.MyApplication.auth.currentUser
+        val userId = currentUser?.uid ?: "test_user_01"
 
         db.collection("users").document(userId)
             .get()

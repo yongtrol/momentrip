@@ -1,3 +1,4 @@
+
 import java.util.Properties
 
 // local.properties 파일 읽기 로직
@@ -9,8 +10,8 @@ if (localPropertiesFile.exists()) {
 
 plugins {
     alias(libs.plugins.android.application)
-
     id("com.google.gms.google-services")
+    id("kotlin-android-extensions")
 }
 
 android {
@@ -57,8 +58,10 @@ android {
 }
 
 dependencies {
+    implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.preference)
     implementation(libs.material)
     implementation(libs.androidx.activity)
     implementation(libs.androidx.constraintlayout)
@@ -72,6 +75,9 @@ dependencies {
     // Firebase BoM (버전 관리용)
     implementation(platform("com.google.firebase:firebase-bom:34.19.0"))
 
+    // Firebase auth (데이터베이스용)
+    implementation("com.google.firebase:firebase-auth")
+
     // Firestore (데이터베이스용)
     implementation("com.google.firebase:firebase-firestore")
 
@@ -82,4 +88,7 @@ dependencies {
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     // Gson Converter (JSON -> Kotlin 객체 변환용)
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+
+    // Glide
+    implementation("com.github.bumptech.glide:glide:4.16.0")
 }
