@@ -37,6 +37,17 @@ import com.naver.maps.map.overlay.Marker
 import com.naver.maps.map.overlay.OverlayImage
 import com.naver.maps.map.overlay.PolylineOverlay
 import android.graphics.Color
+import android.content.ActivityNotFoundException
+import android.net.Uri
+import android.util.Log
+import androidx.lifecycle.lifecycleScope
+import com.example.momentrip.BuildConfig
+import com.example.momentrip.network.NaverDirectionsClient
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
 
 class ScheduleActivity : AppCompatActivity() {
 
@@ -49,6 +60,12 @@ class ScheduleActivity : AppCompatActivity() {
         capType = PolylineOverlay.LineCap.Round
         joinType = PolylineOverlay.LineJoin.Round
     }
+
+    // 도로 경로(Directions 5) 구간별 캐시: "출발좌표>도착좌표" -> 도로 좌표 목록
+    // 같은 구간은 다시 요청하지 않음 (순서를 바꿔도 새로 생긴 구간만 요청)
+    private val roadPathCache = HashMap<String, List<LatLng>>()
+    private var routeJob: Job? = null
+    private var currentRouteCoords: List<LatLng> = emptyList()
 
     private val db = FirebaseFirestore.getInstance()
     private val userId = MyApplication.auth.currentUser?.uid ?: "test_user_01"
@@ -95,6 +112,11 @@ class ScheduleActivity : AppCompatActivity() {
             toast("일정 정보를 불러올 수 없습니다.")
             finish()
             return
+        }
+
+        // 길찾기: 네이버 지도 앱으로 열기
+        findViewById<Button>(R.id.btn_navigate).setOnClickListener {
+            showNavigateDialog()
         }
 
         val btnAddSchedule = findViewById<Button>(R.id.btn_add_schedule)
@@ -247,9 +269,15 @@ class ScheduleActivity : AppCompatActivity() {
         }
 
         // 2) 선 (좌표 2개 이상일 때만)
+        //    받아 둔 도로 경로가 있으면 그걸로, 없는 구간은 일단 직선으로 그린 뒤
+        //    새 구간만 Directions 5로 요청해서 다시 그림
+        currentRouteCoords = coords
         if (coords.size >= 2) {
-            routeLine.coords = coords
+            routeLine.coords = buildRoutePath(coords)
             routeLine.map = map
+            requestMissingRoadPaths(coords)
+        } else {
+            routeJob?.cancel()
         }
 
         // 3) 카메라: 모든 지점이 보이도록
@@ -260,6 +288,182 @@ class ScheduleActivity : AppCompatActivity() {
             CameraUpdate.fitBounds(LatLngBounds.from(coords), padding)
         }
         map.moveCamera(update)
+    }
+
+    private fun segmentKey(a: LatLng, b: LatLng) =
+        "${a.latitude},${a.longitude}>${b.latitude},${b.longitude}"
+
+    /** 장소 좌표들을 이어 그릴 전체 선 좌표. 캐시에 있는 구간은 도로 경로, 없으면 직선. */
+    private fun buildRoutePath(coords: List<LatLng>): List<LatLng> {
+        val path = mutableListOf(coords.first())
+        for (i in 0 until coords.size - 1) {
+            val a = coords[i]
+            val b = coords[i + 1]
+            roadPathCache[segmentKey(a, b)]?.let { path.addAll(it) }
+            path.add(b)
+        }
+        return path
+    }
+
+    /** 캐시에 없는 구간만 Directions 5로 요청하고, 받아오면 선을 다시 그림 */
+    private fun requestMissingRoadPaths(coords: List<LatLng>) {
+        routeJob?.cancel()
+
+        val clientId = BuildConfig.NAVER_MAP_CLIENT_ID
+        val clientSecret = BuildConfig.NAVER_MAP_CLIENT_SECRET
+        if (clientId.isBlank() || clientSecret.isBlank()) {
+            Log.w("ScheduleActivity", "NAVER_MAP_CLIENT_ID/SECRET이 없어 직선으로 표시합니다.")
+            return
+        }
+
+        val missing = (0 until coords.size - 1)
+            .map { coords[it] to coords[it + 1] }
+            .filter { (a, b) -> a != b && !roadPathCache.containsKey(segmentKey(a, b)) }
+            .distinctBy { (a, b) -> segmentKey(a, b) }
+        if (missing.isEmpty()) return
+
+        routeJob = lifecycleScope.launch {
+            val results = missing.map { (a, b) ->
+                async { segmentKey(a, b) to fetchRoadPath(clientId, clientSecret, a, b) }
+            }.awaitAll()
+
+            var updated = false
+            results.forEach { (key, path) ->
+                if (path != null) {
+                    roadPathCache[key] = path
+                    updated = true
+                }
+            }
+
+            // 요청하는 동안 순서가 또 바뀌었으면 그리지 않음 (새 요청이 처리)
+            if (updated && coords == currentRouteCoords && naverMap != null) {
+                routeLine.coords = buildRoutePath(coords)
+                routeLine.map = naverMap
+            }
+        }
+    }
+
+    /** 한 구간(a → b)의 자동차 도로 경로. 실패하면 null (직선 유지, 캐시하지 않음) */
+    private suspend fun fetchRoadPath(
+        clientId: String,
+        clientSecret: String,
+        a: LatLng,
+        b: LatLng
+    ): List<LatLng>? {
+        return try {
+            val response = NaverDirectionsClient.service.getDrivingRoute(
+                clientId = clientId,
+                clientSecret = clientSecret,
+                start = "${a.longitude},${a.latitude}",
+                goal = "${b.longitude},${b.latitude}"
+            )
+            val body = response.body()
+            if (!response.isSuccessful || body == null || body.code != 0) {
+                Log.e("ScheduleActivity", "경로 요청 실패 HTTP ${response.code()} / code ${body?.code} ${body?.message}")
+                return null
+            }
+            body.route?.values?.firstOrNull()?.firstOrNull()?.path
+                ?.filter { it.size >= 2 }
+                ?.map { LatLng(it[1], it[0]) } // [경도, 위도] -> LatLng(위도, 경도)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("ScheduleActivity", "경로 요청 중 예외", e)
+            null
+        }
+    }
+
+    // ───────────── 길찾기: 네이버 지도 앱으로 열기 ─────────────
+
+    private fun showNavigateDialog() {
+        val points = timeLineList
+            .sortedBy { it.order }
+            .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+
+        if (points.size < 2) {
+            toast("길찾기는 위치가 있는 장소가 2곳 이상 필요해요")
+            return
+        }
+
+        val modes = arrayOf("자동차 (전체 경로)", "도보 (전체 경로)", "대중교통 (구간 선택)")
+        AlertDialog.Builder(this)
+            .setTitle("네이버 지도로 길찾기")
+            .setItems(modes) { _, which ->
+                when (which) {
+                    0 -> openNaverMapRoute("car", points)
+                    1 -> openNaverMapRoute("walk", points)
+                    2 -> showTransitSegmentDialog(points)
+                }
+            }
+            .setNegativeButton("취소", null)
+            .show()
+    }
+
+    /** 대중교통은 경유지를 지원하지 않아서 구간(A → B)을 골라서 엶 */
+    private fun showTransitSegmentDialog(points: List<TimeLineItem>) {
+        if (points.size == 2) {
+            openNaverMapRoute("public", points)
+            return
+        }
+        val segments = (0 until points.size - 1).map { points[it] to points[it + 1] }
+        val labels = segments.map { (a, b) -> "${a.order}. ${a.title} → ${b.order}. ${b.title}" }
+            .toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle("대중교통 구간 선택")
+            .setItems(labels) { _, which ->
+                val (a, b) = segments[which]
+                openNaverMapRoute("public", listOf(a, b))
+            }
+            .setNegativeButton("취소", null)
+            .show()
+    }
+
+    /**
+     * 네이버 지도 앱 URL Scheme으로 길찾기 화면 열기
+     * nmap://route/{car|walk|public}?slat=..&slng=..&sname=..&v1lat=..&dlat=..
+     * 경유지는 최대 5곳 (대중교통은 경유지 미지원)
+     */
+    private fun openNaverMapRoute(mode: String, points: List<TimeLineItem>) {
+        var route = points
+        if (mode != "public" && route.size > 7) {
+            toast("경유지는 최대 5곳까지라 앞의 7곳까지만 열어요")
+            route = route.take(7)
+        }
+
+        val start = route.first()
+        val goal = route.last()
+        val params = mutableListOf(
+            "slat=${start.latitude}", "slng=${start.longitude}", "sname=${Uri.encode(start.title)}",
+            "dlat=${goal.latitude}", "dlng=${goal.longitude}", "dname=${Uri.encode(goal.title)}"
+        )
+        if (mode != "public") {
+            route.drop(1).dropLast(1).forEachIndexed { i, p ->
+                val n = i + 1
+                params += "v${n}lat=${p.latitude}"
+                params += "v${n}lng=${p.longitude}"
+                params += "v${n}name=${Uri.encode(p.title)}"
+            }
+        }
+        params += "appname=$packageName"
+
+        val url = "nmap://route/$mode?" + params.joinToString("&")
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+            addCategory(Intent.CATEGORY_BROWSABLE)
+        }
+        try {
+            startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            // 네이버 지도 앱이 없으면 설치 화면으로
+            toast("네이버 지도 앱이 필요해요")
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.nhn.android.nmap")))
+            } catch (e2: ActivityNotFoundException) {
+                // Play 스토어가 없는 기기(일부 에뮬레이터)는 웹으로
+                startActivity(Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://play.google.com/store/apps/details?id=com.nhn.android.nmap")))
+            }
+        }
     }
 
     /* private fun injectDummyTimeLine() {

@@ -44,6 +44,13 @@ android {
         // local.properties의 NAVER_MAP_CLIENT_ID 값을 AndroidManifest의 네이버 지도 키로 주입
         manifestPlaceholders["NAVER_MAP_CLIENT_ID"] =
             localProperties.getProperty("NAVER_MAP_CLIENT_ID") ?: ""
+
+        // 네이버 Directions 5(도로 경로) API 호출용 키
+        // ※ Secret이 APK에 포함되므로 실제 서비스에서는 서버를 거쳐 호출해야 함
+        buildConfigField("String", "NAVER_MAP_CLIENT_ID",
+            "\"${localProperties.getProperty("NAVER_MAP_CLIENT_ID") ?: ""}\"")
+        buildConfigField("String", "NAVER_MAP_CLIENT_SECRET",
+            "\"${localProperties.getProperty("NAVER_MAP_CLIENT_SECRET") ?: ""}\"")
     }
 
     buildTypes {
