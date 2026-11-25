@@ -67,7 +67,7 @@
                 android:layout_width="0dp"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:text="가성비" />
+                android:text="문화시설" />
         </LinearLayout>
 
         <!-- 3행 -->
@@ -112,6 +112,30 @@
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1" />
         </LinearLayout>
+
+        <!-- 지역 필터 (여러 개 선택 가능, 선택 안 하면 전국) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="지역"
+            android:textColor="#1E293B"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="선택하지 않으면 전국에서 찾아요"
+            android:textColor="#94A3B8"
+            android:textSize="12sp" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/filterRegionGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSetFilters"

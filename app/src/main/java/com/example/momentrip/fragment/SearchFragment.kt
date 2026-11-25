@@ -21,8 +21,10 @@ import com.example.momentrip.databinding.FragmentSearchBinding
 import com.example.momentrip.databinding.PopupFilterMenuBinding
 import com.example.momentrip.model.PlaceItem
 import com.example.momentrip.network.RetrofitClient
+import com.example.momentrip.repository.CategoryRepository
 import com.example.momentrip.repository.RegionRepository
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.chip.Chip
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -49,14 +51,6 @@ class SearchFragment : Fragment() {
     // TourAPI 인증키: local.properties의 TOUR_API_KEY (코드/Git에 키를 직접 쓰지 않음)
     private val serviceKey = BuildConfig.TOUR_API_KEY
 
-    private val preferenceToSearchChipMap = mapOf(
-        "#자연 #힐링" to "자연/힐링",
-        "#식도락" to "식도락",
-        "#가성비" to "가성비",
-        "#축제 #행사" to "축제/행사",
-        "#액티비티" to "액티비티",
-        "#역사 #문화재" to "역사/문화재"
-    )
 
 
     override fun onCreateView(
@@ -75,8 +69,25 @@ class SearchFragment : Fragment() {
         initChipGroup()
         initFilterBottomSheet()
         initSearchBox()
+        initActiveRegionBar()
 
         loadUserPreferences()
+    }
+
+    /** 적용 중인 지역 줄: 누르면 필터 시트, ✕는 전국으로 */
+    private fun initActiveRegionBar() {
+        binding.layoutActiveRegion.setOnClickListener { binding.btnFilter.performClick() }
+        binding.btnClearRegion.setOnClickListener {
+            selectedRegions.clear()
+            fetchPlaces()
+        }
+    }
+
+    private fun updateActiveRegionBar() {
+        if (_binding == null) return
+        binding.layoutActiveRegion.visibility =
+            if (selectedRegions.isEmpty()) View.GONE else View.VISIBLE
+        binding.tvActiveRegion.text = "📍 " + selectedRegions.joinToString(" · ")
     }
 
     private fun initRecyclerView() {
@@ -114,7 +125,7 @@ class SearchFragment : Fragment() {
 
                     // Firestore에 저장된 텍스트를 SearchFragment 칩 이름으로 변환
                     val mappedTags = rawTags.mapNotNull { tag ->
-                        preferenceToSearchChipMap[tag] ?: tag // 맵에 정의되어 있으면 변환된 값, 없으면 원래 값 유지
+                        CategoryRepository.normalize(tag) // 예전 이름(#자연 #힐링, #가성비 등)도 현재 칩 이름으로 변환
                     }.distinct()
 
                     if (mappedTags.isNotEmpty()) {
@@ -177,52 +188,57 @@ class SearchFragment : Fragment() {
             updateChipButtonsUI(chipButtons, selectedCategories)
         }
 
-        val contentTypeIds = getContentTypeIdsFromSelection(selectedCategories)
+        // 지역 필터가 켜져 있으면 칩 줄 아래에 표시
+        updateActiveRegionBar()
+
+        val categoryQueries = getCategoryQueries(selectedCategories)
 
         searchJob?.cancel()
         searchJob = lifecycleScope.launch {
             try {
-                Log.d("SearchFragment", "API 요청 시작 -> 키워드: '$keyword', contentTypeId: $contentTypeIds")
+                Log.d("SearchFragment", "API 요청 시작 -> 키워드: '$keyword', 카테고리: $categoryQueries, 지역: $selectedRegions")
 
                 val combinedList = mutableListOf<PlaceItem>()
 
                 // 카테고리 × 선호 지역 조합마다 병렬 호출
-                //  - 카테고리가 없으면('전체') contentTypeId = null 한 번
+                //  - 카테고리가 없으면('전체') 조건 없이 한 번
                 //  - 선호 지역이 없으면 areaCode = null(전국) 한 번
-                val typeIds: List<String?> = contentTypeIds.ifEmpty { listOf(null) }
+                val queries: List<CategoryRepository.Query?> = categoryQueries.ifEmpty { listOf(null) }
                 val areaCodes: List<String?> = selectedRegions
                     .mapNotNull { RegionRepository.areaCodeOf(it) }
                     .distinct()
                     .ifEmpty { listOf(null) }
-                val requests = typeIds.flatMap { typeId -> areaCodes.map { area -> typeId to area } }
+                val requests = queries.flatMap { q -> areaCodes.map { area -> q to area } }
 
                 val results = kotlinx.coroutines.coroutineScope {
-                    val deferredList = requests.map { (typeId, area) ->
+                    val deferredList = requests.map { (q, area) ->
                         async(kotlinx.coroutines.Dispatchers.IO) {
                             try {
                                 val response = if (keyword.isNotEmpty()) {
                                     RetrofitClient.tourApiService.searchPlaces(
                                         serviceKey = serviceKey,
                                         keyword = keyword,
-                                        contentTypeId = typeId,
-                                        areaCode = area
+                                        contentTypeId = q?.contentTypeId,
+                                        areaCode = area,
+                                        lclsSystm1 = q?.lclsSystm1
                                     )
                                 } else {
                                     RetrofitClient.tourApiService.getAreaBasedPlaces(
                                         serviceKey = serviceKey,
-                                        contentTypeId = typeId,
-                                        areaCode = area
+                                        contentTypeId = q?.contentTypeId,
+                                        areaCode = area,
+                                        lclsSystm1 = q?.lclsSystm1
                                     )
                                 }
 
                                 if (response.isSuccessful) {
                                     response.body()?.response?.body?.items?.itemList ?: emptyList()
                                 } else {
-                                    Log.e("SearchFragment", "호출 실패(카테고리 $typeId, 지역 $area): HTTP ${response.code()}")
+                                    Log.e("SearchFragment", "호출 실패(카테고리 $q, 지역 $area): HTTP ${response.code()}")
                                     emptyList()
                                 }
                             } catch (e: Exception) {
-                                Log.e("SearchFragment", "호출 실패(카테고리 $typeId, 지역 $area)", e)
+                                Log.e("SearchFragment", "호출 실패(카테고리 $q, 지역 $area)", e)
                                 emptyList()
                             }
                         }
@@ -246,7 +262,12 @@ class SearchFragment : Fragment() {
                 touristAdapter.submitList(distinctList)
 
                 if (distinctList.isEmpty()) {
-                    toast("검색 결과가 없습니다.")
+                    // 지역 필터 때문에 결과가 없을 수 있음을 알려줌
+                    if (selectedRegions.isNotEmpty()) {
+                        toast("${selectedRegions.joinToString("·")}에서는 결과가 없어요. 지역을 넓혀 볼까요?", long = true)
+                    } else {
+                        toast("검색 결과가 없습니다.")
+                    }
                 }
 
             } catch (ce: kotlinx.coroutines.CancellationException) {
@@ -262,23 +283,12 @@ class SearchFragment : Fragment() {
     }
 
     /**
-     * UI 칩 한글 텍스트를 TourAPI의 contentTypeId 규격 코드로 변환
+     * UI 칩 이름 -> TourAPI 조회 조건(contentTypeId / 신분류 lclsSystm1)
+     * '전체'면 빈 목록(조건 없이 조회)
      */
-    private fun getContentTypeIdsFromSelection(categories: Set<String>): List<String> {
-        if (categories.isNullOrEmpty() || categories.contains("전체")) {
-            return emptyList()
-        }
-
-        return categories.mapNotNull { category ->
-            when (category) {
-                "자연/힐링", "역사/문화재" -> "12" // 관광지
-                "가성비" -> "14"               // 문화시설
-                "축제/행사" -> "15"            // 축제/공연
-                "액티비티" -> "28"             // 레포츠
-                "식도락" -> "39"              // 음식점
-                else -> null
-            }
-        }.distinct()
+    private fun getCategoryQueries(categories: Set<String>): List<CategoryRepository.Query> {
+        if (categories.isEmpty() || categories.contains("전체")) return emptyList()
+        return categories.mapNotNull { CategoryRepository.queryOf(it) }.distinct()
     }
 
     private fun initChipGroup() {
@@ -333,10 +343,22 @@ class SearchFragment : Fragment() {
                 }
             }
 
+            // 지역 필터 칩 (현재 적용 중인 지역을 체크된 상태로 표시)
+            val regionChips = RegionRepository.REGIONS.map { region ->
+                createRegionFilterChip(ctx, region).also { chip ->
+                    chip.isChecked = selectedRegions.contains(region)
+                    sheetBinding.filterRegionGroup.addView(chip)
+                }
+            }
+
             // '해당 필터로 검색' 클릭 시 실제 적용
             sheetBinding.btnSetFilters.setOnClickListener {
                 selectedCategories.clear()
                 selectedCategories.addAll(tempCategories)
+
+                // 지역: 이번 검색에만 적용 (취향의 선호 지역 저장값은 바꾸지 않음)
+                selectedRegions.clear()
+                selectedRegions.addAll(regionChips.filter { it.isChecked }.map { it.text.toString() })
 
                 // 상단 메인 칩 UI도 동일하게 갱신
                 updateChipButtonsUI(chipButtons, selectedCategories)
@@ -345,6 +367,25 @@ class SearchFragment : Fragment() {
             }
 
             bottomSheetDialog.show()
+        }
+    }
+
+    /** 필터 바텀시트의 지역 칩: 카테고리 버튼(bg_chip_default/selected)과 비슷한 색 */
+    private fun createRegionFilterChip(ctx: android.content.Context, region: String): Chip {
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        val bg = android.content.res.ColorStateList(states, intArrayOf(
+            ContextCompat.getColor(ctx, R.color.blue_100), ContextCompat.getColor(ctx, R.color.blue_50)))
+        val stroke = android.content.res.ColorStateList(states, intArrayOf(
+            ContextCompat.getColor(ctx, R.color.blue_700), ContextCompat.getColor(ctx, R.color.blue_100)))
+
+        return Chip(ctx).apply {
+            text = region
+            isCheckable = true
+            isCheckedIconVisible = false
+            chipBackgroundColor = bg
+            chipStrokeColor = stroke
+            chipStrokeWidth = 2 * resources.displayMetrics.density
+            setTextColor(android.graphics.Color.parseColor("#1E293B"))
         }
     }
 

@@ -93,14 +93,22 @@ class MainActivity : AppCompatActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when(item.itemId) {
             R.id.menu_logout -> {
-                auth.signOut()
-                Toast.makeText(baseContext, "로그아웃되었습니다.", Toast.LENGTH_LONG).show()
+                // 실수로 누르는 경우를 막기 위해 한 번 더 확인
+                androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("로그아웃")
+                    .setMessage("로그아웃할까요?")
+                    .setPositiveButton("로그아웃") { _, _ ->
+                        auth.signOut()
+                        Toast.makeText(baseContext, "로그아웃되었습니다.", Toast.LENGTH_LONG).show()
 
-                val intent = Intent(this, SplashActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                }
-                startActivity(intent)
-                finish()
+                        val intent = Intent(this, SplashActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        }
+                        startActivity(intent)
+                        finish()
+                    }
+                    .setNegativeButton("취소", null)
+                    .show()
                 return true
             }
         }

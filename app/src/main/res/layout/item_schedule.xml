@@ -65,6 +65,18 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
+        <!-- 일정 삭제 (누르면 확인 창) -->
+        <ImageView
+            android:id="@+id/btnItemDelete"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="4dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="일정 삭제"
+            android:padding="8dp"
+            android:src="@drawable/ic_delete_outline"
+            app:tint="#94A3B8" />
+
         <ImageView
             android:layout_width="16dp"
             android:layout_height="16dp"

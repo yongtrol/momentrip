@@ -204,9 +204,11 @@ class LoginActivity : AppCompatActivity() {
         db.collection("users").document(user.uid)
             .get()
             .addOnSuccessListener { document ->
-                val preferences = document.get("preferences") as? List<*>
-                if (document.exists() && !preferences.isNullOrEmpty()) {
-                    startActivity(Intent(this, HomeActivity::class.java))
+                // 취향을 한 번이라도 저장했으면 홈으로 (아무것도 고르지 않고 저장한 경우 포함)
+                if (document.exists() && document.contains("preferences")) {
+                    // 이미 취향을 저장한 사용자(최초 로그인이 아님)는 바로 메인으로
+                    // (HomeActivity 안내 화면은 최초 취향 저장 직후에만 보여줌)
+                    startActivity(Intent(this, MainActivity::class.java))
                 } else {
                     startActivity(Intent(this, PreferenceActivity::class.java))
                 }

@@ -10,6 +10,7 @@ import com.google.android.material.button.MaterialButton
 import android.content.res.ColorStateList
 import android.graphics.Color
 import androidx.core.content.ContextCompat
+import com.example.momentrip.repository.CategoryRepository
 import com.example.momentrip.repository.RegionRepository
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
@@ -77,7 +78,9 @@ class PreferenceActivity : AppCompatActivity() {
                     btnSavePreference.text = "취향 수정하기"
 
                     // 기존 선택 태그들 체크 상태 복원
-                    val savedTags = document.get("preferences") as? List<String> ?: emptyList()
+                    // 예전 이름(#자연 #힐링, #가성비 등)으로 저장된 값도 현재 버튼 이름으로 맞춰 복원
+                    val savedTags = (document.get("preferences") as? List<String> ?: emptyList())
+                        .map { CategoryRepository.normalize(it) }
                     preferenceButtons.forEach { button ->
                         if (savedTags.contains(button.text.toString())) {
                             button.isChecked = true
@@ -90,10 +93,16 @@ class PreferenceActivity : AppCompatActivity() {
             }
 
         // 저장 버튼 클릭 시 토스트로 출력
+        // 전체 초기화: 취향 버튼과 선호 지역 선택을 모두 해제 (저장은 '저장' 버튼을 눌러야 반영)
+        findViewById<Button>(R.id.btnResetPreference).setOnClickListener {
+            preferenceButtons.forEach { it.isChecked = false } // 체크 해제 리스너가 selectedTags에서도 제거
+            regionChips.forEach { it.isChecked = false }
+            toast("선택을 모두 해제했어요. 저장해야 반영돼요.")
+        }
+
+        // 아무것도 고르지 않아도 저장 가능 (취향/지역 모두 선택 사항)
         btnSavePreference.setOnClickListener {
-            if (selectedTags.isEmpty()) {
-                toast("하나 이상의 취향을 선택해 주세요!")
-            } else {
+            run {
                 // Firestore에 저장할 데이터 Map 생성
                 // 선호 지역: 카테고리(preferences)와 섞이지 않도록 별도 필드(regions)에 저장
                 val selectedRegions = regionChips.filter { it.isChecked }.map { it.text.toString() }

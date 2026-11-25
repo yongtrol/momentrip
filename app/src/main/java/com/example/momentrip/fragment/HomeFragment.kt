@@ -8,12 +8,15 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.momentrip.R
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.example.momentrip.activity.CreateScheduleActivity
 import com.example.momentrip.activity.ScheduleActivity
 import com.example.momentrip.adapter.ScheduleAdapter
 import com.example.momentrip.application.MyApplication
 import com.example.momentrip.databinding.FragmentHomeBinding
 import com.example.momentrip.model.Schedule
+import com.example.momentrip.model.ScheduleStatus
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
 import java.text.SimpleDateFormat
@@ -52,6 +55,16 @@ class HomeFragment : Fragment() {
         binding.ScCreate.setOnClickListener {
             createNewSchedule()
         }
+
+        // 빈 상태 카드 버튼: 일정 만들기 / 검색 탭으로 이동해 여행지 찾기
+        binding.btnEmptyCreateSchedule.setOnClickListener {
+            createNewSchedule()
+        }
+        binding.btnEmptyFindPlace.setOnClickListener {
+            requireActivity()
+                .findViewById<BottomNavigationView>(R.id.bottom_navigation)
+                ?.selectedItemId = R.id.nav_search
+        }
     }
 
     private fun loadSchedules() {
@@ -86,60 +99,44 @@ class HomeFragment : Fragment() {
     private fun bindTopWidgets(schedules: List<Schedule>) {
         if (!isAdded || _binding == null) return
 
-        if (schedules.isEmpty()) {
-            // 일정이 없을 때 기본 문구 노출
-            binding.RecentScTitle.text = "수정된 일정이 없습니다"
-            binding.RecentScDate.text = "🗓️ -"
-            binding.RecentScLocate.text = "-"
-            binding.RecentScDday.text = "D-Day"
-
-            binding.scTitle.text = "예정된 일정이 없습니다"
-            binding.scDate.text = "🗓️ -"
-            binding.scLocate.text = "-"
-            binding.scDday.text = "D-Day"
-            return
-        }
-
-
-        // 위젯 1: 가장 최근 수정한 일정 (updateTime 기준)
-        val recentSchedule = schedules.maxByOrNull { it.updateTime.seconds }
-        recentSchedule?.let { schedule ->
-            binding.RecentScTitle.text = schedule.name
-            binding.RecentScLocate.text = "\uD83D\uDCCD ${schedule.location}"
-            binding.RecentScDate.text = formatSchedulePeriod(schedule)
-            binding.RecentScDday.text = calculateDday(schedule.sTime)
-
-            // 카드 클릭 시 상세 페이지 이동
-            binding.RecentScTitle.rootView.findViewById<View>(binding.RecentScTitle.id)?.let {
-                // 부모 ConstraintLayout 터치 시 이동
-                (binding.RecentScDday.parent as? View)?.setOnClickListener {
-                    openScheduleDetail(schedule)
-                }
-            }
-        }
-
-        // 위젯 2: D-Day가 가장 가까운 일정 (sTime 기준)
-        val todayStart = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
-
-        // 오늘 이후(오늘 포함, diffDays >= 0) 시작하는 일정 중 가장 빠른 일정 우선
+        // 위젯 1: 곧 다가오는 일정
+        //  - 지난 일정(마지막 날짜가 지난 것)과 날짜 미정은 제외
+        //  - 진행 중 / 오늘(D-Day) / 다가오는 일정 중 시작일이 가장 빠른 것
+        //    (진행 중인 여행은 시작일이 오늘 이전이라 자연스럽게 가장 먼저 나옴)
         val upcomingSchedule = schedules
-            .filter { it.sTime != null && it.sTime!!.toDate().time >= todayStart }
+            .filter { ScheduleStatus.of(it).isActive }
             .minByOrNull { it.sTime!!.seconds }
-            ?: schedules.filter { it.sTime != null }.minByOrNull { it.sTime!!.seconds } // 모두 과거면 전체 중 가장 빠른 것
+
+        binding.cardUpcoming.visibility = if (upcomingSchedule != null) View.VISIBLE else View.GONE
+        binding.emptyUpcoming.visibility = if (upcomingSchedule != null) View.GONE else View.VISIBLE
 
         upcomingSchedule?.let { schedule ->
             binding.scTitle.text = schedule.name
-            binding.scLocate.text = "\uD83D\uDCCD ${schedule.location}"
+            binding.scLocate.text = "📍 ${schedule.location}"
             binding.scDate.text = formatSchedulePeriod(schedule)
-            binding.scDday.text = calculateDday(schedule.sTime)
+            binding.scDday.text = ScheduleStatus.badgeText(schedule)
 
             // 카드 클릭 시 상세 페이지 이동
             (binding.scDday.parent as? View)?.setOnClickListener {
+                openScheduleDetail(schedule)
+            }
+        }
+
+        // 위젯 2: 최근 본 일정 (지난 일정 포함)
+        //  - 일정 화면을 마지막으로 연 시각(lastViewedAt), 본 적이 없으면 수정 시각(updateTime) 기준
+        val recentSchedule = schedules.maxByOrNull { (it.lastViewedAt ?: it.updateTime).seconds }
+
+        binding.cardRecent.visibility = if (recentSchedule != null) View.VISIBLE else View.GONE
+        binding.emptyRecent.visibility = if (recentSchedule != null) View.GONE else View.VISIBLE
+
+        recentSchedule?.let { schedule ->
+            binding.RecentScTitle.text = schedule.name
+            binding.RecentScLocate.text = "📍 ${schedule.location}"
+            binding.RecentScDate.text = formatSchedulePeriod(schedule)
+            binding.RecentScDday.text = ScheduleStatus.badgeText(schedule)
+
+            // 카드 클릭 시 상세 페이지 이동
+            (binding.RecentScDday.parent as? View)?.setOnClickListener {
                 openScheduleDetail(schedule)
             }
         }
@@ -194,7 +191,10 @@ class HomeFragment : Fragment() {
     }
 
     private fun initRecyclerView() {
-        scheduleAdapter = ScheduleAdapter(scheduleList) { selectedSchedule ->
+        scheduleAdapter = ScheduleAdapter(
+            scheduleList,
+            onDeleteClick = { schedule -> confirmDeleteSchedule(schedule) }
+        ) { selectedSchedule ->
             val intent = Intent(requireContext(), ScheduleActivity::class.java).apply {
             putExtra("scheduleId", selectedSchedule.id)
             }
@@ -207,6 +207,22 @@ class HomeFragment : Fragment() {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = scheduleAdapter
         }
+    }
+
+    /** 일정 삭제 (확인 후 Firestore에서 삭제 → 목록은 스냅샷 리스너가 자동 갱신) */
+    private fun confirmDeleteSchedule(schedule: Schedule) {
+        androidx.appcompat.app.AlertDialog.Builder(requireContext())
+            .setTitle("일정 삭제")
+            .setMessage("'${schedule.name}' 일정을 삭제할까요?\n담아 둔 장소도 함께 삭제되며 되돌릴 수 없어요.")
+            .setPositiveButton("삭제") { _, _ ->
+                db.collection("users").document(userId)
+                    .collection("schedule").document(schedule.id)
+                    .delete()
+                    .addOnSuccessListener { if (isAdded) toast("일정을 삭제했어요") }
+                    .addOnFailureListener { e -> if (isAdded) toast("삭제 실패: ${e.message}") }
+            }
+            .setNegativeButton("취소", null)
+            .show()
     }
 
     private fun createNewSchedule() {

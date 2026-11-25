@@ -15,6 +15,7 @@ interface TourApiService {
         @Query("contentTypeId") contentTypeId: String? = null, // 필터: 취향 매핑 코드 (12, 14, 15, 28, 39)
         @Query("arrange") arrange: String = "P",               // 필터 : 불러오는 순서 지정 "P" 조회순/인기순
         @Query("areaCode") areaCode: String? = null,           // 필터: 지역 코드 (서울=1, 강원=32 등)
+        @Query("lclsSystm1") lclsSystm1: String? = null,        // 필터: 신분류 대분류 (NA=자연관광, HS=역사관광)
         @Query("numOfRows") numOfRows: Int = 20,
         @Query("pageNo") pageNo: Int = 1,
         @Query("MobileOS") mobileOS: String = "AND",
@@ -28,6 +29,7 @@ interface TourApiService {
         @Query("serviceKey") serviceKey: String,
         @Query("contentTypeId") contentTypeId: String? = null,
         @Query("areaCode") areaCode: String? = null,
+        @Query("lclsSystm1") lclsSystm1: String? = null,        // 필터: 신분류 대분류 (NA=자연관광, HS=역사관광)
         @Query("numOfRows") numOfRows: Int = 20,
         @Query("pageNo") pageNo: Int = 1,
         @Query("MobileOS") mobileOS: String = "AND",

@@ -56,7 +56,7 @@ class ScheduleActivity : AppCompatActivity() {
     private var naverMap: NaverMap? = null
     private val markers = mutableListOf<Marker>()
     // 경로 선: 구간(1→2, 2→3, …)마다 따로 그림
-    //  - 색: 연한 에메랄드 → 진한 에메랄드
+    //  - 색: 진한 에메랄드 → 연한 에메랄드
     //  - 굵기: 앞 구간일수록 굵게(아래), 뒤 구간일수록 얇게(위)
     //    → 동선이 겹친 곳은 색 띠가 여러 겹으로 보임
     //  - 진행 방향 화살표
@@ -93,6 +93,15 @@ class ScheduleActivity : AppCompatActivity() {
             finish() // 이전 화면(HomeFragment)으로 복귀
         }
 
+        // 상단 오른쪽 휴지통: 이 일정 삭제
+        toolbar.inflateMenu(R.menu.menu_schedule)
+        toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == R.id.action_delete_schedule) {
+                confirmDeleteSchedule()
+                true
+            } else false
+        }
+
         recyclerView = findViewById(R.id.rv_schedule_list)
         layoutEmpty = findViewById(R.id.layout_empty_timeline)
         val btnAddPlace = findViewById<Button>(R.id.btn_go_add_schedule)
@@ -115,6 +124,11 @@ class ScheduleActivity : AppCompatActivity() {
             finish()
             return
         }
+
+        // 홈의 '최근 본 일정'용: 이 일정을 연 시각 기록 (updateTime은 건드리지 않음)
+        db.collection("users").document(userId)
+            .collection("schedule").document(scheduleId)
+            .update("lastViewedAt", Timestamp.now())
 
         // 길찾기: 네이버 지도 앱으로 열기
         findViewById<Button>(R.id.btn_navigate).setOnClickListener {
@@ -222,12 +236,17 @@ class ScheduleActivity : AppCompatActivity() {
         })
         itemTouchHelper.attachToRecyclerView(recyclerView)
 
+        // 바텀시트 기본 높이: 화면 높이의 35% (기기마다 비율이 같도록 코드에서 지정)
+        val sheetPx = (resources.displayMetrics.heightPixels * 0.35f).toInt()
+        com.google.android.material.bottomsheet.BottomSheetBehavior
+            .from(findViewById<View>(R.id.bottomSheet))
+            .peekHeight = sheetPx
+
         // 4. 네이버 지도 준비 (준비되면 현재 타임라인으로 마커/선 그리기)
         val mapFragment = supportFragmentManager.findFragmentById(R.id.map_fragment) as MapFragment
         mapFragment.getMapAsync { map ->
             naverMap = map
-            // 바텀시트(peekHeight 350dp)에 가려지지 않도록 지도 하단 여백 지정
-            val sheetPx = (350 * resources.displayMetrics.density).toInt()
+            // 바텀시트에 가려지지 않도록 지도 하단 여백을 바텀시트 높이만큼 지정
             map.setContentPadding(0, 0, 0, sheetPx)
             renderRouteOnMap()
         }
@@ -307,7 +326,7 @@ class ScheduleActivity : AppCompatActivity() {
         }
 
     /**
-     * 구간 색: 첫 구간은 연한 에메랄드 → 마지막 구간은 진한 에메랄드.
+     * 구간 색: 첫 구간은 진한 에메랄드 → 마지막 구간은 연한 에메랄드.
      * 선이 겹쳐도 색으로 몇 번째 이동인지 구분 가능.
      */
     private fun segmentColors(count: Int): List<Int> {
@@ -315,7 +334,7 @@ class ScheduleActivity : AppCompatActivity() {
         val dark = Color.parseColor("#1B7A43")
         return (0 until count).map { i ->
             val t = if (count <= 1) 0.5f else i.toFloat() / (count - 1)
-            ColorUtils.blendARGB(light, dark, t)
+            ColorUtils.blendARGB(dark, light, t)  // 첫 구간 진함 → 마지막 구간 연함
         }
     }
 
@@ -325,7 +344,7 @@ class ScheduleActivity : AppCompatActivity() {
      */
     private fun segmentWidthsDp(count: Int): List<Float> {
         val minW = 6f
-        val maxW = 18f
+        val maxW = 24f
         val step = if (count <= 1) 0f else minOf(3f, (maxW - minW) / (count - 1))
         return (0 until count).map { i -> minW + (count - 1 - i) * step }
     }
@@ -663,6 +682,27 @@ class ScheduleActivity : AppCompatActivity() {
         dialog.show()
         editText.requestFocus()
     }
+    /** 일정 삭제: 확인 후 Firestore에서 삭제하고 화면 닫기 */
+    private fun confirmDeleteSchedule() {
+        if (scheduleId.isEmpty()) return
+        val name = tvScheduleTitle.text.toString()
+        AlertDialog.Builder(this)
+            .setTitle("일정 삭제")
+            .setMessage("'$name' 일정을 삭제할까요?\n담아 둔 장소도 함께 삭제되며 되돌릴 수 없어요.")
+            .setPositiveButton("삭제") { _, _ ->
+                db.collection("users").document(userId)
+                    .collection("schedule").document(scheduleId)
+                    .delete()
+                    .addOnSuccessListener {
+                        toast("일정을 삭제했어요")
+                        finish()
+                    }
+                    .addOnFailureListener { e -> toast("삭제 실패: ${e.message}") }
+            }
+            .setNegativeButton("취소", null)
+            .show()
+    }
+
     private fun toast(message: String, long: Boolean = false) {
         Toast.makeText(this, message, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
     }

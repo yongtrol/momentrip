@@ -9,6 +9,7 @@ data class Schedule(
     val location: String = "",
     val timeLine: List<TimeLineItem> = emptyList(), // 일정 순서 및 상세 코스 리스트
     val updateTime: Timestamp = Timestamp.now(),
+    val lastViewedAt: Timestamp? = null,   // 마지막으로 일정 화면을 연 시각 (홈 '최근 본 일정'용)
 
     @get:PropertyName("stime")
     @set:PropertyName("stime")

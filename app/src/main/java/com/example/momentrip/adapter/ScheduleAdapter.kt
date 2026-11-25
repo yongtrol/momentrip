@@ -5,12 +5,13 @@ import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.example.momentrip.databinding.ItemScheduleBinding
 import com.example.momentrip.model.Schedule
+import com.example.momentrip.model.ScheduleStatus
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Locale
 
 class ScheduleAdapter(
     private var scheduleList: List<Schedule>,
+    private val onDeleteClick: ((Schedule) -> Unit)? = null,  // 휴지통 버튼 (null이면 버튼 숨김)
     private val onItemClick: (Schedule) -> Unit
 ) : RecyclerView.Adapter<ScheduleAdapter.ScheduleViewHolder>() {
 
@@ -27,35 +28,8 @@ class ScheduleAdapter(
 
             val startStr = schedule.sTime?.let { dateFormatter.format(it.toDate()) } ?: ""
             val endStr = schedule.eTime?.let { dateFormatter.format(it.toDate()) } ?: ""
-            val ddayStr = schedule.sTime?.let { timestamp ->
-                // 1. 오늘 날짜의 자정 기준 세팅
-                val todayCal = Calendar.getInstance().apply {
-                    set(Calendar.HOUR_OF_DAY, 0)
-                    set(Calendar.MINUTE, 0)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                }
-
-                // 2. 시작 날짜의 자정 기준 세팅
-                val targetCal = Calendar.getInstance().apply {
-                    time = timestamp.toDate()
-                    set(Calendar.HOUR_OF_DAY, 0)
-                    set(Calendar.MINUTE, 0)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                }
-
-                // 3. 밀리초 차이를 일단위로 변환
-                val diffMillis = targetCal.timeInMillis - todayCal.timeInMillis
-                val diffDays = (diffMillis / (1000 * 60 * 60 * 24)).toInt()
-
-                // 4. 형식 지정
-                when {
-                    diffDays == 0 -> "D-Day"
-                    diffDays > 0 -> "D-$diffDays"
-                    else -> "D+${-diffDays}"
-                }
-            } ?: ""
+            // D-n / D-Day(당일치기) / 진행 중 / 지난 일정 / 날짜 미정
+            val ddayStr = ScheduleStatus.badgeText(schedule)
 
             binding.tvItemDate.text = if (startStr.isNotEmpty() && endStr.isNotEmpty()) {
                 "$startStr ~ $endStr"
@@ -67,6 +41,12 @@ class ScheduleAdapter(
 
             binding.root.setOnClickListener {
                 onItemClick(schedule)
+            }
+
+            binding.btnItemDelete.visibility =
+                if (onDeleteClick != null) android.view.View.VISIBLE else android.view.View.GONE
+            binding.btnItemDelete.setOnClickListener {
+                onDeleteClick?.invoke(schedule)
             }
         }
     }

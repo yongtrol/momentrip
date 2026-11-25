@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import com.example.momentrip.activity.PreferenceActivity
 import com.example.momentrip.databinding.FragmentFavoriteBinding
+import com.example.momentrip.repository.CategoryRepository
 import com.google.android.material.chip.Chip
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -61,6 +62,10 @@ class FavoriteFragment : Fragment() {
                     if (_binding == null) return@addOnSuccessListener
                     updatePreferenceChips(preferences)
                     addRegionChips(regions)
+                    if (preferences.isEmpty() && regions.isEmpty()) showEmptyPreferenceChip()
+                } else if (_binding != null) {
+                    binding.chipGroupPreferences.removeAllViews()
+                    showEmptyPreferenceChip()
                 }
             }
             .addOnFailureListener { exception ->
@@ -74,7 +79,7 @@ class FavoriteFragment : Fragment() {
 
         preferences.forEach { prefText ->
             val chip = Chip(requireContext()).apply {
-                text = prefText.trim()
+                text = CategoryRepository.normalize(prefText)  // 예전 이름(#가성비 등)도 현재 이름으로 표시
                 setTextColor(Color.parseColor("#1976D2")) // 텍스트 파란색
                 setChipBackgroundColorResource(android.R.color.white) // 흰색 배경
 
@@ -102,9 +107,12 @@ class FavoriteFragment : Fragment() {
         }
     }
 
-    /** 선호 지역 칩: 검색 결과의 지역 배지와 같은 스타일 (반투명 검정 배경 + 흰 글씨) */
+    /**
+     * 선호 지역 칩: 검색 결과의 지역 배지와 같은 스타일 (반투명 검정 배경 + 흰 글씨)
+     * 지역 → 취향 순서로 보이도록 취향 칩들 앞에 끼워 넣음
+     */
     private fun addRegionChips(regions: List<String>) {
-        regions.forEach { region ->
+        regions.forEachIndexed { index, region ->
             val chip = Chip(requireContext()).apply {
                 text = "📍 $region"
                 setTextColor(Color.WHITE)
@@ -118,8 +126,21 @@ class FavoriteFragment : Fragment() {
                 isClickable = false
                 isCheckable = false
             }
-            binding.chipGroupPreferences.addView(chip)
+            binding.chipGroupPreferences.addView(chip, index)
         }
+    }
+
+    /** 고른 취향/지역이 하나도 없을 때 안내 문구 */
+    private fun showEmptyPreferenceChip() {
+        val chip = Chip(requireContext()).apply {
+            text = "아직 고른 취향이 없어요. 취향을 고르면 맞춤 여행지를 보여드려요"
+            setTextColor(Color.parseColor("#94A3B8"))
+            chipBackgroundColor = android.content.res.ColorStateList.valueOf(Color.parseColor("#F5F6F8"))
+            chipStrokeWidth = 0f
+            isClickable = false
+            isCheckable = false
+        }
+        binding.chipGroupPreferences.addView(chip)
     }
 
     private fun Int.dpToPx(): Float {

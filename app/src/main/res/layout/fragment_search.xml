@@ -111,7 +111,7 @@
                     android:id="@+id/chipBudget"
                     style="@style/ButtonStyle"
                     android:layout_marginEnd="8dp"
-                    android:text="가성비" />
+                    android:text="문화시설" />
 
                 <Button
                     android:id="@+id/chipFestival"
@@ -133,6 +133,45 @@
         </HorizontalScrollView>
     </LinearLayout>
 
+    <!-- 2-1. 적용 중인 지역 필터 표시 (지역을 고른 경우에만 보임)
+         누르면 필터 시트 열기, ✕ 누르면 전국으로 -->
+    <LinearLayout
+        android:id="@+id/layoutActiveRegion"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_chip_default"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="4dp"
+        android:visibility="gone"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/layoutFilterBar">
+
+        <TextView
+            android:id="@+id/tvActiveRegion"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingVertical="6dp"
+            android:text="📍 서울 · 부산"
+            android:textColor="#1E293B"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnClearRegion"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="지역 필터 해제"
+            android:gravity="center"
+            android:text="✕"
+            android:textColor="#64748B"
+            android:textSize="14sp" />
+    </LinearLayout>
+
     <!-- 3. 결과 리스트 (0dp(match_constraint)로 하단 영역을 전부 차지하도록 설정) -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvPlaceList"
@@ -145,6 +184,6 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/layoutFilterBar" />
+        app:layout_constraintTop_toBottomOf="@id/layoutActiveRegion" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

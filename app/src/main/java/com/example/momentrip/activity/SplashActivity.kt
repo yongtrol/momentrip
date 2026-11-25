@@ -39,8 +39,8 @@ class SplashActivity : AppCompatActivity() {
             .get()
             .addOnSuccessListener { document ->
                 if (document != null && document.exists()) {
-                    val preferences = document.get("preferences") as? List<String>
-                    if (preferences != null && preferences.isNotEmpty()) {
+                    // 취향을 한 번이라도 저장했으면 메인으로 (아무것도 고르지 않고 저장한 경우 포함)
+                    if (document.contains("preferences")) {
                         // 저장된 취향이 있으면 HomeActivity로 이동
                         startActivity(Intent(this, MainActivity::class.java))
                     } else {

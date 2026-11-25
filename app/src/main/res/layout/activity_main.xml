@@ -9,7 +9,7 @@
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
+        android:layout_height="68dp"
         android:minHeight="?attr/actionBarSize"
         app:title=""
         app:titleTextColor="@color/blue_700"
@@ -46,14 +46,15 @@
         app:layout_constraintStart_toStartOf="parent"
         app:menu="@menu/bottom_nav_menu" />
 
+    <!-- 로고: 툴바 세로 가운데에 맞춤 (오른쪽 로그아웃 버튼과 같은 높이) -->
     <ImageView
         android:id="@+id/mainLogo"
         android:layout_width="175dp"
         android:layout_height="50dp"
         android:layout_marginStart="16dp"
-        android:layout_marginTop="16dp"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toTopOf="@id/toolbar"
+        app:layout_constraintBottom_toBottomOf="@id/toolbar"
         app:srcCompat="@drawable/dream_travel_logo" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
