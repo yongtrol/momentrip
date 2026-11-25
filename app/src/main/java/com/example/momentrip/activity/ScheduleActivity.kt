@@ -34,6 +34,7 @@ import com.naver.maps.map.CameraUpdate
 import com.naver.maps.map.MapFragment
 import com.naver.maps.map.NaverMap
 import com.naver.maps.map.overlay.Marker
+import com.naver.maps.map.overlay.OverlayImage
 import com.naver.maps.map.overlay.PolylineOverlay
 import android.graphics.Color
 
@@ -232,11 +233,15 @@ class ScheduleActivity : AppCompatActivity() {
 
         val coords = points.map { LatLng(it.latitude, it.longitude) }
 
-        // 1) 마커
+        // 1) 마커: 파란 핀 머리에 순번 숫자, 핀 아래에 장소 이름
         points.forEachIndexed { index, item ->
+            val pinView = layoutInflater.inflate(R.layout.view_marker_number, null)
+            pinView.findViewById<TextView>(R.id.tv_marker_number).text = item.order.toString()
+
             markers += Marker().apply {
                 position = coords[index]
-                captionText = "${item.order}. ${item.title}"
+                icon = OverlayImage.fromView(pinView)
+                captionText = item.title
                 this.map = map
             }
         }
