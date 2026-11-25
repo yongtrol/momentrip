@@ -35,7 +35,7 @@ import com.naver.maps.map.MapFragment
 import com.naver.maps.map.NaverMap
 import com.naver.maps.map.overlay.Marker
 import com.naver.maps.map.overlay.OverlayImage
-import com.naver.maps.map.overlay.MultipartPathOverlay
+import com.naver.maps.map.overlay.PathOverlay
 import androidx.core.graphics.ColorUtils
 import android.graphics.Color
 import android.content.ActivityNotFoundException
@@ -55,16 +55,13 @@ class ScheduleActivity : AppCompatActivity() {
     // 네이버 지도 관련
     private var naverMap: NaverMap? = null
     private val markers = mutableListOf<Marker>()
-    // 경로 선: 구간(1→2, 2→3, …)마다 에메랄드 계열 색을 다르게 + 진행 방향 화살표
-    private val routePath by lazy {
-        val dp = resources.displayMetrics.density
-        MultipartPathOverlay().apply {
-            width = (8 * dp).toInt()
-            outlineWidth = (2 * dp).toInt()          // 흰 테두리: 선이 겹쳐도 경계가 보이도록
-            patternImage = OverlayImage.fromResource(R.drawable.ic_route_arrow)
-            patternInterval = (36 * dp).toInt()      // 화살표 간격
-        }
-    }
+    // 경로 선: 구간(1→2, 2→3, …)마다 따로 그림
+    //  - 색: 연한 에메랄드 → 진한 에메랄드
+    //  - 굵기: 앞 구간일수록 굵게(아래), 뒤 구간일수록 얇게(위)
+    //    → 동선이 겹친 곳은 색 띠가 여러 겹으로 보임
+    //  - 진행 방향 화살표
+    private val routePaths = mutableListOf<PathOverlay>()
+    private val routeArrow by lazy { OverlayImage.fromResource(R.drawable.ic_route_arrow) }
 
     // 도로 경로(Directions 5) 구간별 캐시: "출발좌표>도착좌표" -> 도로 좌표 목록
     // 같은 구간은 다시 요청하지 않음 (순서를 바꿔도 새로 생긴 구간만 요청)
@@ -250,7 +247,7 @@ class ScheduleActivity : AppCompatActivity() {
         // 기존 마커/선 제거
         markers.forEach { it.map = null }
         markers.clear()
-        routePath.map = null
+        clearRoute()
 
         val points = timeLineList
             .sortedBy { it.order }
@@ -313,21 +310,54 @@ class ScheduleActivity : AppCompatActivity() {
      * 구간 색: 첫 구간은 연한 에메랄드 → 마지막 구간은 진한 에메랄드.
      * 선이 겹쳐도 색으로 몇 번째 이동인지 구분 가능.
      */
-    private fun segmentColors(count: Int): List<MultipartPathOverlay.ColorPart> {
+    private fun segmentColors(count: Int): List<Int> {
         val light = Color.parseColor("#A3E4BC")
         val dark = Color.parseColor("#1B7A43")
         return (0 until count).map { i ->
             val t = if (count <= 1) 0.5f else i.toFloat() / (count - 1)
-            val c = ColorUtils.blendARGB(light, dark, t)
-            MultipartPathOverlay.ColorPart(c, Color.WHITE, c, Color.WHITE)
+            ColorUtils.blendARGB(light, dark, t)
         }
     }
 
+    /**
+     * 구간 굵기(dp): 마지막 구간 6dp에서 앞 구간으로 갈수록 굵게.
+     * 구간이 많아도 가장 굵은 선이 18dp를 넘지 않도록 간격을 줄임.
+     */
+    private fun segmentWidthsDp(count: Int): List<Float> {
+        val minW = 6f
+        val maxW = 18f
+        val step = if (count <= 1) 0f else minOf(3f, (maxW - minW) / (count - 1))
+        return (0 until count).map { i -> minW + (count - 1 - i) * step }
+    }
+
+    private fun clearRoute() {
+        routePaths.forEach { it.map = null }
+        routePaths.clear()
+    }
+
     private fun drawRoute(coords: List<LatLng>) {
+        val map = naverMap ?: return
+        clearRoute()
+
+        val dp = resources.displayMetrics.density
         val parts = buildRouteParts(coords)
-        routePath.coordParts = parts
-        routePath.colorParts = segmentColors(parts.size)
-        routePath.map = naverMap
+        val colors = segmentColors(parts.size)
+        val widths = segmentWidthsDp(parts.size)
+
+        parts.forEachIndexed { i, part ->
+            if (part.first() == part.last() && part.size == 2) return@forEachIndexed // 같은 위치는 생략
+            routePaths += PathOverlay().apply {
+                this.coords = part
+                color = colors[i]
+                outlineColor = Color.WHITE
+                width = (widths[i] * dp).toInt()
+                outlineWidth = (1.5f * dp).toInt()    // 흰 테두리: 겹친 띠 사이 경계
+                patternImage = routeArrow
+                patternInterval = (36 * dp).toInt()   // 화살표 간격
+                zIndex = i                            // 뒤 구간(얇은 선)이 위에 오도록
+                this.map = map
+            }
+        }
     }
 
     /** 캐시에 없는 구간만 Directions 5로 요청하고, 받아오면 선을 다시 그림 */
