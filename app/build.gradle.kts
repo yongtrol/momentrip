@@ -40,6 +40,10 @@ android {
         // local.properties의 TOUR_API_KEY 값을 가져와 BuildConfig 클래스 변수로 등록
         val apiKey = localProperties.getProperty("TOUR_API_KEY") ?: ""
         buildConfigField("String", "TOUR_API_KEY", "\"$apiKey\"")
+
+        // local.properties의 NAVER_MAP_CLIENT_ID 값을 AndroidManifest의 네이버 지도 키로 주입
+        manifestPlaceholders["NAVER_MAP_CLIENT_ID"] =
+            localProperties.getProperty("NAVER_MAP_CLIENT_ID") ?: ""
     }
 
     buildTypes {
@@ -91,4 +95,7 @@ dependencies {
 
     // Glide
     implementation("com.github.bumptech.glide:glide:4.16.0")
+
+    // 네이버 지도 SDK
+    implementation("com.naver.maps:map-sdk:3.23.0")
 }

@@ -28,8 +28,26 @@ import com.example.momentrip.model.Schedule
 import com.example.momentrip.model.TimeLineItem
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestore
+import com.naver.maps.geometry.LatLng
+import com.naver.maps.geometry.LatLngBounds
+import com.naver.maps.map.CameraUpdate
+import com.naver.maps.map.MapFragment
+import com.naver.maps.map.NaverMap
+import com.naver.maps.map.overlay.Marker
+import com.naver.maps.map.overlay.PolylineOverlay
+import android.graphics.Color
 
 class ScheduleActivity : AppCompatActivity() {
+
+    // 네이버 지도 관련
+    private var naverMap: NaverMap? = null
+    private val markers = mutableListOf<Marker>()
+    private val routeLine = PolylineOverlay().apply {
+        color = Color.parseColor("#0066FF")
+        width = 12
+        capType = PolylineOverlay.LineCap.Round
+        joinType = PolylineOverlay.LineJoin.Round
+    }
 
     private val db = FirebaseFirestore.getInstance()
     private val userId = MyApplication.auth.currentUser?.uid ?: "test_user_01"
@@ -179,9 +197,64 @@ class ScheduleActivity : AppCompatActivity() {
         })
         itemTouchHelper.attachToRecyclerView(recyclerView)
 
-        // 4. Firestore에서 해당 일정의 timeLine 불러오기
+        // 4. 네이버 지도 준비 (준비되면 현재 타임라인으로 마커/선 그리기)
+        val mapFragment = supportFragmentManager.findFragmentById(R.id.map_fragment) as MapFragment
+        mapFragment.getMapAsync { map ->
+            naverMap = map
+            // 바텀시트(peekHeight 350dp)에 가려지지 않도록 지도 하단 여백 지정
+            val sheetPx = (350 * resources.displayMetrics.density).toInt()
+            map.setContentPadding(0, 0, 0, sheetPx)
+            renderRouteOnMap()
+        }
+
+        // 5. Firestore에서 해당 일정의 timeLine 불러오기
         loadScheduleData()
         //injectDummyTimeLine()
+    }
+
+    /**
+     * 타임라인 순서(order)대로 지도에 번호 마커를 찍고, 경로 선으로 잇는다.
+     * 위도/경도가 0인(좌표 없는) 항목은 건너뛴다.
+     */
+    private fun renderRouteOnMap() {
+        val map = naverMap ?: return
+
+        // 기존 마커/선 제거
+        markers.forEach { it.map = null }
+        markers.clear()
+        routeLine.map = null
+
+        val points = timeLineList
+            .sortedBy { it.order }
+            .filter { it.latitude != 0.0 || it.longitude != 0.0 }
+
+        if (points.isEmpty()) return
+
+        val coords = points.map { LatLng(it.latitude, it.longitude) }
+
+        // 1) 마커
+        points.forEachIndexed { index, item ->
+            markers += Marker().apply {
+                position = coords[index]
+                captionText = "${item.order}. ${item.title}"
+                this.map = map
+            }
+        }
+
+        // 2) 선 (좌표 2개 이상일 때만)
+        if (coords.size >= 2) {
+            routeLine.coords = coords
+            routeLine.map = map
+        }
+
+        // 3) 카메라: 모든 지점이 보이도록
+        val update = if (coords.size == 1) {
+            CameraUpdate.scrollAndZoomTo(coords[0], 15.0)
+        } else {
+            val padding = (48 * resources.displayMetrics.density).toInt()
+            CameraUpdate.fitBounds(LatLngBounds.from(coords), padding)
+        }
+        map.moveCamera(update)
     }
 
     /* private fun injectDummyTimeLine() {
@@ -256,6 +329,7 @@ class ScheduleActivity : AppCompatActivity() {
                     adapter.notifyDataSetChanged()
                 }
                 updateEmptyView()
+                renderRouteOnMap()
             }
             .addOnFailureListener {
                 toast("타임라인 목록 로드 실패")
@@ -265,6 +339,8 @@ class ScheduleActivity : AppCompatActivity() {
 
     // 타임라인 내용이 바뀌었을 때 Firestore에 다시 업데이트하는 함수
     private fun saveTimeLineToFirestore() {
+        // 순서 변경·삭제·제목 수정 후 지도도 함께 갱신
+        renderRouteOnMap()
         db.collection("users")
             .document(userId)
             .collection("schedule")
