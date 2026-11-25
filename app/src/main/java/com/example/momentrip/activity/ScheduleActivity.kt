@@ -35,7 +35,8 @@ import com.naver.maps.map.MapFragment
 import com.naver.maps.map.NaverMap
 import com.naver.maps.map.overlay.Marker
 import com.naver.maps.map.overlay.OverlayImage
-import com.naver.maps.map.overlay.PolylineOverlay
+import com.naver.maps.map.overlay.MultipartPathOverlay
+import androidx.core.graphics.ColorUtils
 import android.graphics.Color
 import android.content.ActivityNotFoundException
 import android.net.Uri
@@ -54,11 +55,15 @@ class ScheduleActivity : AppCompatActivity() {
     // 네이버 지도 관련
     private var naverMap: NaverMap? = null
     private val markers = mutableListOf<Marker>()
-    private val routeLine = PolylineOverlay().apply {
-        color = Color.parseColor("#0066FF")
-        width = 12
-        capType = PolylineOverlay.LineCap.Round
-        joinType = PolylineOverlay.LineJoin.Round
+    // 경로 선: 구간(1→2, 2→3, …)마다 에메랄드 계열 색을 다르게 + 진행 방향 화살표
+    private val routePath by lazy {
+        val dp = resources.displayMetrics.density
+        MultipartPathOverlay().apply {
+            width = (8 * dp).toInt()
+            outlineWidth = (2 * dp).toInt()          // 흰 테두리: 선이 겹쳐도 경계가 보이도록
+            patternImage = OverlayImage.fromResource(R.drawable.ic_route_arrow)
+            patternInterval = (36 * dp).toInt()      // 화살표 간격
+        }
     }
 
     // 도로 경로(Directions 5) 구간별 캐시: "출발좌표>도착좌표" -> 도로 좌표 목록
@@ -245,7 +250,7 @@ class ScheduleActivity : AppCompatActivity() {
         // 기존 마커/선 제거
         markers.forEach { it.map = null }
         markers.clear()
-        routeLine.map = null
+        routePath.map = null
 
         val points = timeLineList
             .sortedBy { it.order }
@@ -273,8 +278,7 @@ class ScheduleActivity : AppCompatActivity() {
         //    새 구간만 Directions 5로 요청해서 다시 그림
         currentRouteCoords = coords
         if (coords.size >= 2) {
-            routeLine.coords = buildRoutePath(coords)
-            routeLine.map = map
+            drawRoute(coords)
             requestMissingRoadPaths(coords)
         } else {
             routeJob?.cancel()
@@ -293,16 +297,37 @@ class ScheduleActivity : AppCompatActivity() {
     private fun segmentKey(a: LatLng, b: LatLng) =
         "${a.latitude},${a.longitude}>${b.latitude},${b.longitude}"
 
-    /** 장소 좌표들을 이어 그릴 전체 선 좌표. 캐시에 있는 구간은 도로 경로, 없으면 직선. */
-    private fun buildRoutePath(coords: List<LatLng>): List<LatLng> {
-        val path = mutableListOf(coords.first())
-        for (i in 0 until coords.size - 1) {
+    /** 구간별 선 좌표. 캐시에 있는 구간은 도로 경로, 없으면 직선(a → b). */
+    private fun buildRouteParts(coords: List<LatLng>): List<List<LatLng>> =
+        (0 until coords.size - 1).map { i ->
             val a = coords[i]
             val b = coords[i + 1]
-            roadPathCache[segmentKey(a, b)]?.let { path.addAll(it) }
-            path.add(b)
+            buildList {
+                add(a)
+                roadPathCache[segmentKey(a, b)]?.let { addAll(it) }
+                add(b)
+            }
         }
-        return path
+
+    /**
+     * 구간 색: 첫 구간은 연한 에메랄드 → 마지막 구간은 진한 에메랄드.
+     * 선이 겹쳐도 색으로 몇 번째 이동인지 구분 가능.
+     */
+    private fun segmentColors(count: Int): List<MultipartPathOverlay.ColorPart> {
+        val light = Color.parseColor("#A3E4BC")
+        val dark = Color.parseColor("#1B7A43")
+        return (0 until count).map { i ->
+            val t = if (count <= 1) 0.5f else i.toFloat() / (count - 1)
+            val c = ColorUtils.blendARGB(light, dark, t)
+            MultipartPathOverlay.ColorPart(c, Color.WHITE, c, Color.WHITE)
+        }
+    }
+
+    private fun drawRoute(coords: List<LatLng>) {
+        val parts = buildRouteParts(coords)
+        routePath.coordParts = parts
+        routePath.colorParts = segmentColors(parts.size)
+        routePath.map = naverMap
     }
 
     /** 캐시에 없는 구간만 Directions 5로 요청하고, 받아오면 선을 다시 그림 */
@@ -337,8 +362,7 @@ class ScheduleActivity : AppCompatActivity() {
 
             // 요청하는 동안 순서가 또 바뀌었으면 그리지 않음 (새 요청이 처리)
             if (updated && coords == currentRouteCoords && naverMap != null) {
-                routeLine.coords = buildRoutePath(coords)
-                routeLine.map = naverMap
+                drawRoute(coords)
             }
         }
     }
