@@ -10,12 +10,22 @@
     android:clipChildren="false"
     android:background="#FFFFFF">
 
+    <ImageButton
+        android:id="@+id/btnBack"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="-10dp"
+        android:layout_marginBottom="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="뒤로가기"
+        android:src="@drawable/ic_out_left" />
+
     <!-- 상단 타이틀 -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="선호하는 여행의 취향을 \n선택해 주세요"
-        android:textSize="25sp"
+        android:text="선호하는 여행 취향을 선택해 주세요"
+        android:textSize="23sp"
         android:textStyle="bold"
         android:textColor="@color/black" />
 
@@ -23,7 +33,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="5dp"
-        android:text="동시에 여러 개를 선택할 수 있어요. 고르지 않고 넘어가도 괜찮아요."
+        android:text="동시에 여러 개를 선택할 수 있어요. \n고르지 않고 넘어가도 괜찮아요."
         android:textSize="13sp" />
 
     <!-- 취향 버튼 + 선호 지역: 화면이 작아도 스크롤되도록 -->
@@ -53,7 +63,7 @@
             android:id="@+id/btnNature"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="140dp"
+            android:layout_height="50dp"
             android:layout_row="0"
             android:layout_column="0"
             android:layout_columnWeight="1"
@@ -61,7 +71,7 @@
             app:cornerRadius="15dp"
             android:fontFamily="@font/nanumsquare_exbold"
             android:text="자연/힐링"
-            android:textSize="20sp"
+            android:textSize="14sp"
             android:textColor="@color/black"
             android:textStyle="bold"
             app:backgroundTint="@color/gray_50"
@@ -71,14 +81,14 @@
             android:id="@+id/btnFood"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="140dp"
+            android:layout_height="50dp"
             android:layout_columnWeight="1"
             android:layout_margin="6dp"
             android:checkable="true"
             android:fontFamily="@font/nanumsquare_exbold"
             android:text="식도락"
             android:textColor="@color/black"
-            android:textSize="20sp"
+            android:textSize="14sp"
             android:textStyle="bold"
             app:backgroundTint="@color/gray_50"
             app:cornerRadius="15dp" />
@@ -87,13 +97,13 @@
             android:id="@+id/btnCheap"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="140dp"
+            android:layout_height="50dp"
             android:layout_columnWeight="1"
             android:layout_margin="6dp"
             app:cornerRadius="15dp"
             android:fontFamily="@font/nanumsquare_exbold"
             android:text="문화시설"
-            android:textSize="20sp"
+            android:textSize="14sp"
             android:textColor="@color/black"
             android:textStyle="bold"
             app:backgroundTint="@color/gray_50"
@@ -103,13 +113,13 @@
             android:id="@+id/btnFestival"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="140dp"
+            android:layout_height="50dp"
             android:layout_columnWeight="1"
             android:layout_margin="6dp"
             app:cornerRadius="15dp"
             android:fontFamily="@font/nanumsquare_exbold"
             android:text="축제/행사"
-            android:textSize="20sp"
+            android:textSize="14sp"
             android:textColor="@color/black"
             android:textStyle="bold"
             app:backgroundTint="@color/gray_50"
@@ -119,13 +129,13 @@
             android:id="@+id/btnActivity"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="140dp"
+            android:layout_height="50dp"
             android:layout_columnWeight="1"
             android:layout_margin="6dp"
             app:cornerRadius="15dp"
             android:fontFamily="@font/nanumsquare_exbold"
             android:text="액티비티"
-            android:textSize="20sp"
+            android:textSize="14sp"
             android:textColor="@color/black"
             android:textStyle="bold"
             app:backgroundTint="@color/gray_50"
@@ -135,13 +145,13 @@
             android:id="@+id/btnHistoric"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="140dp"
+            android:layout_height="50dp"
             android:layout_columnWeight="1"
             android:layout_margin="6dp"
             app:cornerRadius="15dp"
             android:fontFamily="@font/nanumsquare_exbold"
             android:text="역사/문화재"
-            android:textSize="19sp"
+            android:textSize="14sp"
             android:textColor="@color/black"
             android:textStyle="bold"
             app:backgroundTint="@color/gray_50"
@@ -166,16 +176,18 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="6dp"
         android:layout_marginTop="4dp"
-        android:text="가고 싶은 지역을 고르면 검색 결과를 그 지역으로 보여드려요. (선택 안 하면 전국)"
+        android:text="가고 싶은 지역을 고르면 검색 결과를 그 지역으로 보여드려요. \n선택하지 않으면 전국으로 등록됩니다."
         android:textSize="12sp" />
 
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/chipGroupRegions"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="6dp"
-        android:layout_marginTop="10dp"
-        app:chipSpacingHorizontal="8dp" />
+        <GridLayout
+            android:id="@+id/gridRegions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="2dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="2dp"
+            android:columnCount="4"
+            android:useDefaultMargins="false" />
 
     </LinearLayout>
     </androidx.core.widget.NestedScrollView>
@@ -194,15 +206,15 @@
         android:id="@+id/btnResetPreference"
         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
         android:layout_width="0dp"
-        android:layout_height="60dp"
+        android:layout_height="70dp"
         android:layout_weight="1"
         android:layout_marginEnd="8dp"
         android:text="전체 초기화"
         android:textColor="#475569"
-        android:textSize="14sp"
+        android:textSize="12sp"
         android:textStyle="bold"
         app:cornerRadius="16dp"
-        app:strokeColor="#CBD5E1" />
+        app:strokeColor="@color/gray_500" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnSavePreference"

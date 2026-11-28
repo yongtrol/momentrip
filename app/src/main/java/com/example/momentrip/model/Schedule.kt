@@ -23,6 +23,7 @@ data class Schedule(
 data class TimeLineItem(
     val order: Int = 1,                 // 1, 2, 3 순번 (좌측 배지 및 지도 핀 번호)
     val title: String = "",             // "센서활용프로그래밍중간고사", "점심식사"
+    val placeName: String = "",         // 실제 주소
     val subLocation: String = "",       // "3호관 315호", "8호관 3층 학생식당"
     val latitude: Double = 0.0,         // 지도 마커 표시용 위도
     val longitude: Double = 0.0         // 지도 마커 표시용 경도

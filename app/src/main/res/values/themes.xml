@@ -39,9 +39,9 @@
         <item name="android:textStyle">bold</item>
     </style>
 
-    <style name="ButtonStyle_red" parent="Widget.MaterialComponents.Button">
+    <style name="ButtonStyle_sky" parent="Widget.MaterialComponents.Button">
         <item name="android:layout_width">wrap_content</item>
-        <item name="android:background">@drawable/bg_chip_red</item>
+        <item name="android:background">@drawable/bg_chip_sky</item>
         <item name="backgroundTint">@null</item>
         <item name="android:minHeight">0dp</item>
         <item name="android:minWidth">0dp</item>
@@ -71,6 +71,45 @@
         <item name="android:includeFontPadding">false</item>
         <item name="android:letterSpacing">-0.01</item>
         <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="CustomMaterialCalendarTheme" parent="ThemeOverlay.MaterialComponents.MaterialCalendar">
+
+        <item name="colorPrimary">#1A5CFF</item>
+        <item name="colorSecondary">#1A5CFF</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+
+
+        <item name="materialCalendarHeaderSelection">@style/CustomCalendarHeaderSelection</item>
+        <item name="materialCalendarHeaderTitle">@style/CustomCalendarHeaderTitle</item>
+
+
+        <item name="materialCalendarHeaderCancelButton">@style/Widget.MaterialComponents.Button.TextButton</item>
+        <item name="buttonBarPositiveButtonStyle">@style/CustomCalendarActionButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/CustomCalendarActionButton</item>
+
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Custom.Calendar</item>
+    </style>
+
+
+    <style name="CustomCalendarHeaderSelection" parent="Widget.MaterialComponents.MaterialCalendar.HeaderSelection">
+        <item name="android:textColor">#FFFFFF</item>
+    </style>
+
+
+    <style name="CustomCalendarHeaderTitle" parent="Widget.MaterialComponents.MaterialCalendar.HeaderTitle">
+        <item name="android:textColor">#E0E7FF</item>
+    </style>
+
+
+    <style name="CustomCalendarActionButton" parent="Widget.MaterialComponents.Button.TextButton.Dialog">
+        <item name="android:textColor">#1A5CFF</item>
+        <item name="rippleColor">#EBF5FF</item>
+    </style>
+
+
+    <style name="ShapeAppearance.Custom.Calendar" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+        <item name="cornerSize">24dp</item>
     </style>
 
     <style name="Theme.Momentrip" parent="Base.Theme.Momentrip" />

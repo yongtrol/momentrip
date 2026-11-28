@@ -10,11 +10,21 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="20dp"
+        android:layout_marginLeft="5dp"
         android:text="카테고리 전체보기"
         android:textColor="#1E293B"
         android:textSize="20sp"
         android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="20dp"
+        android:layout_marginLeft="5dp"
+        android:text="전체를 누르면 다른 카테고리는 전부 해제돼요."
+        android:textColor="@color/gray_700"
+        android:textSize="12sp" />
 
     <!-- 1행 -->
     <LinearLayout
@@ -118,6 +128,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
+            android:layout_marginLeft="5dp"
+
             android:text="지역"
             android:textColor="#1E293B"
             android:textSize="17sp"
@@ -127,15 +139,18 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="2dp"
+            android:layout_marginBottom="15dp"
+            android:layout_marginLeft="5dp"
             android:text="선택하지 않으면 전국에서 찾아요"
-            android:textColor="#94A3B8"
+            android:textColor="@color/gray_700"
             android:textSize="12sp" />
 
-        <com.google.android.material.chip.ChipGroup
+        <GridLayout
             android:id="@+id/filterRegionGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp" />
+            android:columnCount="4"
+            android:useDefaultMargins="false" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSetFilters"

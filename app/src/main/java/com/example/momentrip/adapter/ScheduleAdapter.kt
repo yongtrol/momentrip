@@ -1,8 +1,12 @@
 package com.example.momentrip.adapter
 
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.example.momentrip.R
 import com.example.momentrip.databinding.ItemScheduleBinding
 import com.example.momentrip.model.Schedule
 import com.example.momentrip.model.ScheduleStatus
@@ -11,7 +15,8 @@ import java.util.Locale
 
 class ScheduleAdapter(
     private var scheduleList: List<Schedule>,
-    private val onDeleteClick: ((Schedule) -> Unit)? = null,  // 휴지통 버튼 (null이면 버튼 숨김)
+    private val onEditClick: ((Schedule) -> Unit)? = null,
+    private val onDeleteClick: ((Schedule) -> Unit)? = null,
     private val onItemClick: (Schedule) -> Unit
 ) : RecyclerView.Adapter<ScheduleAdapter.ScheduleViewHolder>() {
 
@@ -21,14 +26,11 @@ class ScheduleAdapter(
         RecyclerView.ViewHolder(binding.root) {
 
         fun bind(schedule: Schedule) {
-            // item_schedule.xml 내부의 뷰 ID에 맞게 텍스트 바인딩
-            // 예시: 제목, 지역, 기간 표시
             binding.tvItemTitle.text = schedule.name
-            binding.tvItemLocation.text = "\uD83D\uDCCD"+schedule.location
+            binding.tvItemLocation.text = "\uD83D\uDCCD" + schedule.location
 
             val startStr = schedule.sTime?.let { dateFormatter.format(it.toDate()) } ?: ""
             val endStr = schedule.eTime?.let { dateFormatter.format(it.toDate()) } ?: ""
-            // D-n / D-Day(당일치기) / 진행 중 / 지난 일정 / 날짜 미정
             val ddayStr = ScheduleStatus.badgeText(schedule)
 
             binding.tvItemDate.text = if (startStr.isNotEmpty() && endStr.isNotEmpty()) {
@@ -39,12 +41,40 @@ class ScheduleAdapter(
 
             binding.tvItemDday.text = ddayStr
 
+            val isPast = ScheduleStatus.of(schedule) == ScheduleStatus.PAST
+            val context = binding.root.context
+
+            if (isPast) {
+                val grayText = ContextCompat.getColor(context, R.color.gray_500)
+                binding.tvItemTitle.setTextColor(grayText)
+                binding.tvItemLocation.setTextColor(grayText)
+                binding.tvItemDate.setTextColor(grayText)
+
+                binding.tvItemDday.setTextColor(ContextCompat.getColor(context, R.color.gray_700))
+                binding.tvItemDday.backgroundTintList =
+                    ColorStateList.valueOf(ContextCompat.getColor(context, R.color.gray_200))
+            } else {
+                binding.tvItemTitle.setTextColor(ContextCompat.getColor(context, R.color.gray_900))
+                binding.tvItemLocation.setTextColor(ContextCompat.getColor(context, R.color.gray_600))
+                binding.tvItemDate.setTextColor(ContextCompat.getColor(context, R.color.gray_600))
+
+                binding.tvItemDday.setTextColor(ContextCompat.getColor(context, R.color.blue_700))
+                binding.tvItemDday.backgroundTintList =
+                    ColorStateList.valueOf(ContextCompat.getColor(context, R.color.blue_50))
+            }
+
             binding.root.setOnClickListener {
                 onItemClick(schedule)
             }
 
+            binding.btnItemEdit.visibility =
+                if (onEditClick != null) View.VISIBLE else View.GONE
+            binding.btnItemEdit.setOnClickListener {
+                onEditClick?.invoke(schedule)
+            }
+
             binding.btnItemDelete.visibility =
-                if (onDeleteClick != null) android.view.View.VISIBLE else android.view.View.GONE
+                if (onDeleteClick != null) View.VISIBLE else View.GONE
             binding.btnItemDelete.setOnClickListener {
                 onDeleteClick?.invoke(schedule)
             }

@@ -69,33 +69,73 @@ class SearchFragment : Fragment() {
         initChipGroup()
         initFilterBottomSheet()
         initSearchBox()
-        initActiveRegionBar()
 
         loadUserPreferences()
     }
 
     /** 적용 중인 지역 줄: 누르면 필터 시트, ✕는 전국으로 */
-    private fun initActiveRegionBar() {
-        binding.layoutActiveRegion.setOnClickListener { binding.btnFilter.performClick() }
-        binding.btnClearRegion.setOnClickListener {
-            selectedRegions.clear()
-            fetchPlaces()
-        }
-    }
 
     private fun updateActiveRegionBar() {
         if (_binding == null) return
-        binding.layoutActiveRegion.visibility =
-            if (selectedRegions.isEmpty()) View.GONE else View.VISIBLE
-        binding.tvActiveRegion.text = "📍 " + selectedRegions.joinToString(" · ")
+        val ctx = context ?: return
+
+        binding.chipGroupActiveRegions.removeAllViews()
+
+        if (selectedRegions.isEmpty()) {
+            binding.layoutActiveRegion.visibility = View.GONE
+            return
+        }
+
+        binding.layoutActiveRegion.visibility = View.VISIBLE
+
+        selectedRegions.forEach { region ->
+            val chip = Chip(ctx).apply {
+                text = "📍 $region"
+                isCloseIconVisible = true
+                isCheckable = false
+                setEnsureMinTouchTargetSize(false)
+                chipMinHeight = 30 * resources.displayMetrics.density
+                textSize = 12f
+                setTextColor(ContextCompat.getColor(ctx, R.color.blue_700))
+                chipBackgroundColor = android.content.res.ColorStateList.valueOf(
+                    ContextCompat.getColor(ctx, R.color.blue_50)
+                )
+                chipStrokeColor = android.content.res.ColorStateList.valueOf(
+                    ContextCompat.getColor(ctx, R.color.blue_100)
+                )
+                chipStrokeWidth = 1.5f * resources.displayMetrics.density
+                closeIconTint = android.content.res.ColorStateList.valueOf(
+                    ContextCompat.getColor(ctx, R.color.blue_700)
+                )
+
+                // 칩 본체를 누르면 필터 시트 열기
+                setOnClickListener {
+                    binding.btnFilter.performClick()
+                }
+
+                // 오른쪽 X 아이콘을 누르면 해당 지역만 제거 후 즉시 재검색
+                setOnCloseIconClickListener {
+                    selectedRegions.remove(region)
+                    fetchPlaces()
+                }
+            }
+            binding.chipGroupActiveRegions.addView(chip)
+        }
     }
 
     private fun initRecyclerView() {
         touristAdapter = TouristAdapter(
             onItemClick = { place ->
-                context?.let {ctx ->
-                toast("${place.title} 선택됨")
-                // TODO: 장소 상세 화면으로 이동하거나, ScheduleActivity로 돌려보내기
+                context?.let { ctx ->
+                    val intent = android.content.Intent(ctx, com.example.momentrip.activity.DetailActivity::class.java).apply {
+                        putExtra("contentId", place.contentId)
+                        putExtra("title", place.title)
+                        putExtra("address", place.address)
+                        putExtra("imageUrl", place.imageUrl)
+                        putExtra("mapX", place.mapX)
+                        putExtra("mapY", place.mapY)
+                    }
+                    startActivity(intent)
                 }
             }
         )
@@ -113,12 +153,14 @@ class SearchFragment : Fragment() {
         db.collection("users").document(userId).get()
             .addOnSuccessListener { document ->
                 if (!isAdded || _binding == null) return@addOnSuccessListener
-
-                    selectedCategories.clear()
+                selectedCategories.clear()
 
                 // 선호 지역 (취향 화면에서 저장)
                 selectedRegions.clear()
-                selectedRegions.addAll(document.get("regions") as? List<String> ?: emptyList())
+                val rawRegions = document.get("regions") as? List<String> ?: emptyList()
+                selectedRegions.addAll(
+                    rawRegions.flatMap { if (it == "충청") listOf("충북", "충남") else listOf(it) }
+                )
 
                 if (document.exists() && document.contains("preferences")) {
                     val rawTags = document.get("preferences") as? List<String> ?: emptyList()
@@ -203,15 +245,25 @@ class SearchFragment : Fragment() {
                 // 카테고리 × 선호 지역 조합마다 병렬 호출
                 //  - 카테고리가 없으면('전체') 조건 없이 한 번
                 //  - 선호 지역이 없으면 areaCode = null(전국) 한 번
+                val keywords = if (keyword.isNotEmpty()) {
+                    listOf(keyword, keyword.uppercase(), keyword.lowercase()).distinct()
+                } else {
+                    listOf("")
+                }
+
                 val queries: List<CategoryRepository.Query?> = categoryQueries.ifEmpty { listOf(null) }
                 val areaCodes: List<String?> = selectedRegions
                     .mapNotNull { RegionRepository.areaCodeOf(it) }
                     .distinct()
                     .ifEmpty { listOf(null) }
-                val requests = queries.flatMap { q -> areaCodes.map { area -> q to area } }
+                val requests = keywords.flatMap { keyword ->
+                    queries.flatMap { q ->
+                        areaCodes.map { area -> Triple(keyword, q, area) }
+                    }
+                }
 
                 val results = kotlinx.coroutines.coroutineScope {
-                    val deferredList = requests.map { (q, area) ->
+                    val deferredList = requests.map { (keyword, q, area) ->
                         async(kotlinx.coroutines.Dispatchers.IO) {
                             try {
                                 val response = if (keyword.isNotEmpty()) {
@@ -344,9 +396,18 @@ class SearchFragment : Fragment() {
             }
 
             // 지역 필터 칩 (현재 적용 중인 지역을 체크된 상태로 표시)
+            val marginPx = (4 * resources.displayMetrics.density).toInt()
             val regionChips = RegionRepository.REGIONS.map { region ->
                 createRegionFilterChip(ctx, region).also { chip ->
                     chip.isChecked = selectedRegions.contains(region)
+                    val params = android.widget.GridLayout.LayoutParams().apply {
+                        width = 0
+                        height = android.widget.GridLayout.LayoutParams.WRAP_CONTENT
+                        columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
+                        setMargins(marginPx, marginPx, marginPx, marginPx)
+                    }
+                    chip.layoutParams = params
+                    chip.textAlignment = View.TEXT_ALIGNMENT_CENTER
                     sheetBinding.filterRegionGroup.addView(chip)
                 }
             }
@@ -385,6 +446,8 @@ class SearchFragment : Fragment() {
             chipBackgroundColor = bg
             chipStrokeColor = stroke
             chipStrokeWidth = 2 * resources.displayMetrics.density
+            setEnsureMinTouchTargetSize(false)
+            chipMinHeight = 34 * resources.displayMetrics.density
             setTextColor(android.graphics.Color.parseColor("#1E293B"))
         }
     }

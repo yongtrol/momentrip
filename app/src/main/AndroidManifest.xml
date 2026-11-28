@@ -42,6 +42,9 @@
             android:name=".activity.PreferenceActivity"
             android:exported="false" />
         <activity
+            android:name=".activity.DetailActivity"
+            android:exported="false" />
+        <activity
             android:name=".activity.CreateScheduleActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

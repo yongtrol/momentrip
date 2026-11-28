@@ -24,11 +24,21 @@ class PreferenceActivity : AppCompatActivity() {
     val currentUser = com.example.momentrip.application.MyApplication.auth.currentUser
     val userId = currentUser?.uid ?: "test_user_01"
 
+    private var checkedBg: Int = 0
+    private var defaultBg: Int = 0
+    private var checkedText: Int = 0
+    private var defaultText: Int = 0
+
     private var isFirstTime = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_preference)
+
+        checkedBg = ContextCompat.getColor(this, R.color.blue_700)
+        defaultBg = ContextCompat.getColor(this, R.color.gray_50)
+        checkedText = ContextCompat.getColor(this, R.color.white)
+        defaultText = ContextCompat.getColor(this, R.color.black)
 
         // 6개 사각형 버튼 및 하단 저장 버튼 연결
         val btnFood = findViewById<MaterialButton>(R.id.btnFood)
@@ -44,8 +54,27 @@ class PreferenceActivity : AppCompatActivity() {
         // 선택된 취향 태그 저장용 리스트
         val selectedTags = mutableListOf<String>()
 
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        val bgColors = ColorStateList(states, intArrayOf(checkedBg, defaultBg))
+        val textColors = ColorStateList(states, intArrayOf(checkedText, defaultText))
+        val strokeColors = ColorStateList(
+            states,
+            intArrayOf(checkedBg, ContextCompat.getColor(this, R.color.gray_300))
+        )
+        val strokeWidthPx = (1 * resources.displayMetrics.density).toInt()
+
+        val btnBack = findViewById<android.widget.ImageButton>(R.id.btnBack)
+        btnBack.setOnClickListener {
+            finish()
+        }
+
         // 7개 버튼 각각을 누르면 선택/해제 토글되도록 설정
         preferenceButtons.forEach { button ->
+            button.backgroundTintList = bgColors
+            button.setTextColor(textColors)
+            button.strokeColor = strokeColors
+            button.strokeWidth = strokeWidthPx
+
             button.addOnCheckedChangeListener { btn, isChecked ->
                 val tag = btn.text.toString()
                 if (isChecked) {
@@ -59,16 +88,29 @@ class PreferenceActivity : AppCompatActivity() {
         }
 
         // 선호 지역 칩 (RegionRepository의 지역 목록, 여러 개 선택 가능)
-        val chipGroupRegions = findViewById<ChipGroup>(R.id.chipGroupRegions)
+        val gridRegions = findViewById<android.widget.GridLayout>(R.id.gridRegions)
+        val marginPx = (4 * resources.displayMetrics.density).toInt()
+
         val regionChips = RegionRepository.REGIONS.map { region ->
-            createRegionChip(region).also { chipGroupRegions.addView(it) }
+            createRegionChip(region).also { chip ->
+                val params = android.widget.GridLayout.LayoutParams().apply {
+                    width = 0
+                    height = android.widget.GridLayout.LayoutParams.WRAP_CONTENT
+                    columnSpec = android.widget.GridLayout.spec(android.widget.GridLayout.UNDEFINED, 1f)
+                    setMargins(marginPx, marginPx, marginPx, marginPx)
+                }
+                chip.layoutParams = params
+                chip.textAlignment = android.view.View.TEXT_ALIGNMENT_CENTER
+                gridRegions.addView(chip)
+            }
         }
 
         // 기존 데이터가 있는지 확인.
         db.collection("users").document(userId).get()
             .addOnSuccessListener { document ->
                 // 기존 선호 지역 복원
-                val savedRegions = document.get("regions") as? List<String> ?: emptyList()
+                val savedRegions = (document.get("regions") as? List<String> ?: emptyList())
+                    .flatMap { if (it == "충청") listOf("충북", "충남") else listOf(it) }
                 regionChips.forEach { chip ->
                     chip.isChecked = savedRegions.contains(chip.text.toString())
                 }
@@ -141,17 +183,22 @@ class PreferenceActivity : AppCompatActivity() {
 
     /** 선호 지역 선택 칩: 선택하면 파란 배경 + 흰 글씨 */
     private fun createRegionChip(region: String): Chip {
-        val checkedBg = Color.parseColor("#2563EB")
-        val defaultBg = ContextCompat.getColor(this, R.color.gray_50)
         val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        val strokeColors = ColorStateList(
+            states,
+            intArrayOf(checkedBg, ContextCompat.getColor(this, R.color.gray_300))
+        )
 
         return Chip(this).apply {
             text = region
             isCheckable = true
             isCheckedIconVisible = false
             chipBackgroundColor = ColorStateList(states, intArrayOf(checkedBg, defaultBg))
-            setTextColor(ColorStateList(states, intArrayOf(Color.WHITE, Color.BLACK)))
-            chipStrokeWidth = 0f
+            setTextColor(ColorStateList(states, intArrayOf(checkedText, defaultText)))
+            chipStrokeColor = strokeColors
+            chipStrokeWidth = 1 * resources.displayMetrics.density
+            setEnsureMinTouchTargetSize(false)
+            chipMinHeight = 34 * resources.displayMetrics.density
         }
     }
 

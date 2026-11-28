@@ -11,7 +11,6 @@
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="20dp"
-        android:paddingTop="12dp"
         android:paddingBottom="24dp">
 
         <!-- 1. 다가오는 일정 -->
@@ -21,7 +20,7 @@
             android:text="곧 다가오는 일정"
             android:textColor="#0F172A"
             android:textSize="18sp"
-            android:paddingTop="20dp"
+            android:paddingTop="10dp"
             android:textStyle="bold" />
 
         <com.google.android.material.card.MaterialCardView
@@ -30,7 +29,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:layout_marginBottom="16dp"
-            app:cardBackgroundColor="#EB4225"
+            app:cardBackgroundColor="@color/blue_500"
             app:cardCornerRadius="24dp"
             app:cardElevation="4dp"
             app:strokeWidth="0dp">
@@ -38,7 +37,7 @@
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="20dp">
+                android:padding="15dp">
 
                 <!-- 상단 태그 뱃지 (D-Date) -->
                 <TextView
@@ -68,6 +67,19 @@
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/scDday" />
+
+                <ImageButton
+                    android:id="@+id/btnEditUpcoming"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="일정 수정"
+                    android:padding="5dp"
+                    android:src="@drawable/ic_edit"
+                    app:tint="#FFFFFF"
+                    app:layout_constraintBottom_toBottomOf="@id/scTitle"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="@id/scTitle" />
 
                 <!-- 일정 날짜 -->
                 <TextView
@@ -101,7 +113,7 @@
                     android:layout_width="0dp"
                     android:layout_height="1dp"
                     android:layout_marginTop="22dp"
-                    android:background="#F6823B"
+                    android:background="@color/gray_100"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/scLocate" />
@@ -173,7 +185,7 @@
 
             <Button
                 android:id="@+id/btnEmptyCreateSchedule"
-                style="@style/ButtonStyle_red"
+                style="@style/ButtonStyle_sky"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"
                 android:layout_marginTop="14dp"
@@ -205,7 +217,7 @@
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="20dp">
+                android:padding="15dp">
 
                 <!-- 상단 태그 뱃지 (D-Date) -->
                 <TextView
@@ -236,14 +248,27 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/RecentScDday" />
 
+                <ImageButton
+                    android:id="@+id/btnEditRecent"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="일정 수정"
+                    android:padding="5dp"
+                    android:src="@drawable/ic_edit"
+                    app:tint="#FFFFFF"
+                    app:layout_constraintBottom_toBottomOf="@id/RecentScTitle"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="@id/RecentScTitle" />
+
                 <!-- 일정 날짜 -->
                 <TextView
                     android:id="@+id/RecentScDate"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
-                    android:text="🗓️ 시작 날짜 ~ 종료 날짜"
                     android:fontFamily="@font/nanumsquare_bold"
+                    android:text="🗓️ 시작 날짜 ~ 종료 날짜"
                     android:textColor="#E3F2FD"
                     android:textSize="13sp"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -255,8 +280,8 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="일정 장소"
                     android:fontFamily="@font/nanumsquare_bold"
+                    android:text="일정 장소"
                     android:textColor="#E3F2FD"
                     android:textSize="13sp"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -268,7 +293,7 @@
                     android:layout_width="0dp"
                     android:layout_height="1dp"
                     android:layout_marginTop="22dp"
-                    android:background="#3B82F6"
+                    android:background="@color/gray_200"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@id/RecentScLocate" />
@@ -292,10 +317,10 @@
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:src="@drawable/ic_arrow_right"
-                    app:tint="#FFFFFF"
                     app:layout_constraintBottom_toBottomOf="@id/RecentScDetail"
                     app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintTop_toTopOf="@id/RecentScDetail" />
+                    app:layout_constraintTop_toTopOf="@id/RecentScDetail"
+                    app:tint="#FFFFFF" />
 
             </androidx.constraintlayout.widget.ConstraintLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -355,7 +380,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="30dp"
+            android:layout_marginTop="20dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:baselineAligned="false">
@@ -371,10 +396,10 @@
 
             <Button
                 android:id="@+id/ScCreate"
-                style="@style/ButtonStyle_red"
+                style="@style/ButtonStyle_sky"
                 android:layout_marginTop="1.35dp"
                 android:layout_width="wrap_content"
-                android:layout_height="30dp"
+                android:layout_height="40dp"
                 android:text="+ 일정 만들기"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp" />
@@ -386,7 +411,6 @@
             android:id="@+id/rvScheduleList"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
             android:nestedScrollingEnabled="false"
             tools:itemCount="1"
             tools:listitem="@layout/item_schedule" />

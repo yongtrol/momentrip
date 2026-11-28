@@ -74,31 +74,28 @@ class FavoriteFragment : Fragment() {
     }
 
     private fun updatePreferenceChips(preferences: List<String>) {
-        // 기존에 남아있던 Chip 뷰 초기화
         binding.chipGroupPreferences.removeAllViews()
 
         preferences.forEach { prefText ->
             val chip = Chip(requireContext()).apply {
-                text = CategoryRepository.normalize(prefText)  // 예전 이름(#가성비 등)도 현재 이름으로 표시
-                setTextColor(Color.parseColor("#1976D2")) // 텍스트 파란색
-                setChipBackgroundColorResource(android.R.color.white) // 흰색 배경
+                text = CategoryRepository.normalize(prefText)
+                setTextColor(Color.parseColor("#1976D2"))
+                setChipBackgroundColorResource(android.R.color.white)
 
-                // chip 모서리 둥글게 처리
                 shapeAppearanceModel = shapeAppearanceModel.toBuilder()
                     .setAllCornerSizes(16 * resources.displayMetrics.density)
                     .build()
 
-                // 텍스트 잘림 및 여러 줄 깨짐 방지 설정
-                isSingleLine = true          // 절대 한 줄로만 나오도록 설정 (줄바꿈 방지)
-                ellipsize = null             // 말줄임표(...) 생략 방지
+                isSingleLine = true
+                ellipsize = null
 
-                // [중요] 내부 패딩 줄여서 좁은 화면에서도 꽉 차지 않게 하기
-                val paddingPx = (10 * resources.displayMetrics.density).toInt() // 내부 간격을 10dp로 약간 좁힘
-                setPadding(paddingPx, paddingTop, paddingPx, paddingBottom)
-                chipStartPadding = paddingPx.toFloat()
-                chipEndPadding = paddingPx.toFloat()
+                // setPadding 대신 chipStartPadding / chipEndPadding만 설정해야 위아래 높이 깨짐 방지
+                val paddingPx = 10.dpToPx()
+                chipStartPadding = paddingPx
+                chipEndPadding = paddingPx
 
-                chipStrokeWidth = 0f
+                chipStrokeColor = android.content.res.ColorStateList.valueOf(Color.parseColor("#BBDEFB"))
+                chipStrokeWidth = 1.dpToPx()
                 isClickable = false
                 isCheckable = false
             }
@@ -132,15 +129,27 @@ class FavoriteFragment : Fragment() {
 
     /** 고른 취향/지역이 하나도 없을 때 안내 문구 */
     private fun showEmptyPreferenceChip() {
-        val chip = Chip(requireContext()).apply {
-            text = "아직 고른 취향이 없어요. 취향을 고르면 맞춤 여행지를 보여드려요"
-            setTextColor(Color.parseColor("#94A3B8"))
-            chipBackgroundColor = android.content.res.ColorStateList.valueOf(Color.parseColor("#F5F6F8"))
-            chipStrokeWidth = 0f
-            isClickable = false
-            isCheckable = false
+        val emptyView = android.widget.TextView(requireContext()).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+            text = "✨ 아직 고른 취향이 없어요\n아래 버튼을 눌러 나만의 여행 스타일을 골라보세요!"
+            setTextColor(Color.parseColor("#1976D2"))
+            textSize = 13f
+            setLineSpacing(5.dpToPx(), 1.0f)
+
+            val padH = 16.dpToPx().toInt()
+            val padV = 14.dpToPx().toInt()
+            setPadding(padH, padV, padH, padV)
+
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(Color.parseColor("#F0F6FF")) // 연한 하늘색 배경
+                cornerRadius = 14.dpToPx()
+                setStroke(1.dpToPx().toInt(), Color.parseColor("#BFDBFE")) // 은은한 파란 테두리
+            }
         }
-        binding.chipGroupPreferences.addView(chip)
+        binding.chipGroupPreferences.addView(emptyView)
     }
 
     private fun Int.dpToPx(): Float {

@@ -14,7 +14,7 @@
         <com.google.android.material.appbar.MaterialToolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
+            android:layout_height="60dp"
             app:navigationIcon="@drawable/ic_out_left"
             app:title="일정 조회 · 수정하기"
             app:titleCentered="true"

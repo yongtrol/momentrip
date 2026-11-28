@@ -43,6 +43,7 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.lifecycleScope
 import com.example.momentrip.BuildConfig
+import com.example.momentrip.dialog.EditScheduleDialog
 import com.example.momentrip.network.NaverDirectionsClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -73,6 +74,8 @@ class ScheduleActivity : AppCompatActivity() {
     private val userId = MyApplication.auth.currentUser?.uid ?: "test_user_01"
     private var scheduleId: String = ""
 
+    private var currentSchedule: Schedule? = null
+
     // 기존의 하드코딩 리스트 대신 빈 리스트로 시작하고, TimeLineItem 타입을 사용합니다.
     private val timeLineList = mutableListOf<TimeLineItem>()
 
@@ -93,13 +96,25 @@ class ScheduleActivity : AppCompatActivity() {
             finish() // 이전 화면(HomeFragment)으로 복귀
         }
 
-        // 상단 오른쪽 휴지통: 이 일정 삭제
+        // 제목을 직접 눌러도 일정 정보 수정 다이얼로그 열기
+        tvScheduleTitle.setOnClickListener {
+            showEditScheduleInfoDialog()
+        }
+
+        // 상단 오른쪽 메뉴: 일정 수정 / 일정 삭제
         toolbar.inflateMenu(R.menu.menu_schedule)
         toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.action_delete_schedule) {
-                confirmDeleteSchedule()
-                true
-            } else false
+            when (item.itemId) {
+                R.id.action_edit_schedule -> {
+                    showEditScheduleInfoDialog()
+                    true
+                }
+                R.id.action_delete_schedule -> {
+                    confirmDeleteSchedule()
+                    true
+                }
+                else -> false
+            }
         }
 
         recyclerView = findViewById(R.id.rv_schedule_list)
@@ -253,7 +268,6 @@ class ScheduleActivity : AppCompatActivity() {
 
         // 5. Firestore에서 해당 일정의 timeLine 불러오기
         loadScheduleData()
-        //injectDummyTimeLine()
     }
 
     /**
@@ -385,6 +399,7 @@ class ScheduleActivity : AppCompatActivity() {
 
         val clientId = BuildConfig.NAVER_MAP_CLIENT_ID
         val clientSecret = BuildConfig.NAVER_MAP_CLIENT_SECRET
+        Log.e("KEY_CHECK", "ID=[$clientId], SECRET=[$clientSecret]")
         if (clientId.isBlank() || clientSecret.isBlank()) {
             Log.w("ScheduleActivity", "NAVER_MAP_CLIENT_ID/SECRET이 없어 직선으로 표시합니다.")
             return
@@ -504,18 +519,21 @@ class ScheduleActivity : AppCompatActivity() {
             route = route.take(7)
         }
 
+        fun navName(item: TimeLineItem): String =
+            item.placeName.ifBlank { item.title.ifBlank { item.subLocation } }
+
         val start = route.first()
         val goal = route.last()
         val params = mutableListOf(
-            "slat=${start.latitude}", "slng=${start.longitude}", "sname=${Uri.encode(start.title)}",
-            "dlat=${goal.latitude}", "dlng=${goal.longitude}", "dname=${Uri.encode(goal.title)}"
+            "slat=${start.latitude}", "slng=${start.longitude}", "sname=${Uri.encode(navName(start))}",
+            "dlat=${goal.latitude}", "dlng=${goal.longitude}", "dname=${Uri.encode(navName(goal))}"
         )
         if (mode != "public") {
             route.drop(1).dropLast(1).forEachIndexed { i, p ->
                 val n = i + 1
                 params += "v${n}lat=${p.latitude}"
                 params += "v${n}lng=${p.longitude}"
-                params += "v${n}name=${Uri.encode(p.title)}"
+                params += "v${n}name=${Uri.encode(navName(p))}"
             }
         }
         params += "appname=$packageName"
@@ -539,47 +557,6 @@ class ScheduleActivity : AppCompatActivity() {
         }
     }
 
-    /* private fun injectDummyTimeLine() {
-        val dummyItems = listOf(
-            TimeLineItem(
-                order = 1,
-                title = "광안리 해수욕장",
-                subLocation = "부산 수영구 광안해변로 219",
-                latitude = 35.1531696,
-                longitude = 129.118666
-            ),
-            TimeLineItem(
-                order = 2,
-                title = "밀락더마켓",
-                subLocation = "부산 수영구 민락수변로17번길 56",
-                latitude = 35.15421,
-                longitude = 129.1245
-            ),
-            TimeLineItem(
-                order = 3,
-                title = "해운대 블루라인파크",
-                subLocation = "부산 해운대구 달맞이길62번길 13",
-                latitude = 35.1587,
-                longitude = 129.1724
-            )
-        )
-
-        db.collection("users")
-            .document(userId)
-            .collection("schedule")
-            .document(scheduleId)
-            .update(
-                mapOf(
-                    "timeLine" to dummyItems,
-                    "updateTime" to Timestamp.now()
-                )
-            )
-            .addOnSuccessListener {
-                toast("더미 데이터가 성공적으로 주입되었습니다!")
-                loadScheduleData() // 다시 불러와서 즉시 화면 갱신
-            }
-    } */
-
     private fun updateEmptyView() {
         if (timeLineList.isEmpty()) {
             recyclerView.visibility = View.GONE
@@ -598,6 +575,7 @@ class ScheduleActivity : AppCompatActivity() {
             .get()
             .addOnSuccessListener { documentSnapshot ->
                 val schedule = documentSnapshot.toObject(Schedule::class.java)
+                currentSchedule = schedule
 
                 schedule?.let {
                     if (it.name.isNotEmpty()) {
@@ -703,6 +681,16 @@ class ScheduleActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun showEditScheduleInfoDialog() {
+        val schedule = currentSchedule ?: run {
+            toast("일정 정보를 불러오는 중입니다.")
+            return
+        }
+        EditScheduleDialog(this, supportFragmentManager, userId, schedule) { updated ->
+            currentSchedule = updated
+            tvScheduleTitle.text = updated.name
+        }.show()
+    }
     private fun toast(message: String, long: Boolean = false) {
         Toast.makeText(this, message, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
     }
@@ -782,7 +770,13 @@ class TimeLineAdapter(
     override fun getItemCount(): Int = items.size
 
     fun updateTitle(position: Int, newTitle: String) {
-        items[position] = items[position].copy(title = newTitle)
+        val current = items[position]
+        // placeName이 비어 있던 옛날 데이터라면, 수정 전 제목(current.title)을 원본 이름으로 보존
+        val preservedPlaceName = current.placeName.ifBlank { current.title }
+        items[position] = current.copy(
+            title = newTitle,
+            placeName = preservedPlaceName
+        )
         notifyItemChanged(position)
     }
 
