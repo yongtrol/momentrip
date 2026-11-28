@@ -3,18 +3,26 @@ package com.example.momentrip.adapter
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
+import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.example.momentrip.R
 import com.example.momentrip.model.PlaceItem
+import com.example.momentrip.repository.RegionRepository
 
 class TouristAdapter(
-    private val places: MutableList<PlaceItem> = mutableListOf()
+    private val places: MutableList<PlaceItem> = mutableListOf(),
+    private val onItemClick: ((PlaceItem) -> Unit)? = null
 ) : RecyclerView.Adapter<TouristAdapter.PlaceViewHolder>() {
 
     class PlaceViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val thumb: ImageView = view.findViewById(R.id.ivPlaceThumb)
+        val region: TextView = view.findViewById(R.id.tvPlaceRegion)
+        val tag: TextView = view.findViewById(R.id.tvPlaceTag)
         val title: TextView = view.findViewById(R.id.tvPlaceTitle)
-        val address: TextView = view.findViewById(R.id.tvPlaceAddress)
+        val address: TextView = view.findViewById(R.id.tvPlaceAddr)
     }
 
     override fun onCreateViewHolder(
@@ -22,8 +30,7 @@ class TouristAdapter(
         viewType: Int
     ): PlaceViewHolder {
         val view = LayoutInflater.from(parent.context)
-            .inflate(R.layout.item_tourist_place, parent, false)
-
+            .inflate(R.layout.item_place, parent, false)
         return PlaceViewHolder(view)
     }
 
@@ -33,20 +40,57 @@ class TouristAdapter(
     ) {
         val place = places[position]
 
-        holder.title.text = place.title
-        holder.address.text = place.address ?: "주소 정보 없음"
+        holder.title.text = place.title ?: "이름 없음"
+        holder.address.text = if (!place.address.isNullOrBlank()) place.address else "주소 정보 없음"
+
+        // 2. 지역 배지 (주소의 첫 단어 파싱: 예 "서울특별시 용산구..." -> "서울")
+        //    (판별 규칙은 RegionRepository에서 취향·검색 필터와 같이 관리)
+        holder.region.text = RegionRepository.regionOf(place.address)
+
+        // 3. 카테고리 태그 (contentTypeId 매핑 또는 기본 태그)
+        holder.tag.text = getCategoryName(place.contentTypeId)
+
+        // 4. 썸네일 이미지 로드 (Glide)
+        if (!place.imageUrl.isNullOrEmpty()) {
+            Glide.with(holder.itemView.context)
+                .load(place.imageUrl)
+                .placeholder(R.drawable.bg_search_box)
+                .error(R.drawable.momentrip_title_img)
+                .transition(DrawableTransitionOptions.withCrossFade())
+                .into(holder.thumb)
+        } else {
+            // 이미지 URL이 없을 때는 더미 이미지 적용
+            holder.thumb.setImageResource(R.drawable.momentrip_title_img)
+        }
+
+        // 5. 클릭 이벤트
+        holder.itemView.setOnClickListener {
+            onItemClick?.invoke(place)
+        }
     }
 
     override fun getItemCount(): Int = places.size
 
     fun submitList(newPlaces: List<PlaceItem>) {
-        places.clear()
-        places.addAll(newPlaces)
-        notifyDataSetChanged()
+            places.clear()
+            places.addAll(newPlaces)
+            notifyDataSetChanged()
 
-        android.util.Log.d(
-            "TouristAdapter",
-            "전달받은 개수: ${newPlaces.size}, 어댑터 보유 개수: ${places.size}"
-        )
+            android.util.Log.d(
+                "TouristAdapter",
+                "전달받은 개수: ${newPlaces.size}, 어댑터 보유 개수: ${places.size}"
+            )
+    }
+    private fun getCategoryName(typeId: String?): String {
+        return when (typeId) {
+            "12" -> "#관광지"
+            "14" -> "#문화시설"
+            "15" -> "#축제공연"
+            "28" -> "#레포츠"
+            "32" -> "#숙박"
+            "38" -> "#쇼핑"
+            "39" -> "#음식점"
+            else -> "#추천여행지"
+        }
     }
 }

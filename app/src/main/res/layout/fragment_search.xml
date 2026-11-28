@@ -1,20 +1,173 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".fragment.SearchActivity"
-    >
+    tools:context=".fragment.SearchFragment">
 
-    <ImageView
-        android:id="@+id/imageView2"
-        android:layout_width="250dp"
-        android:layout_height="50dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="16dp"
-        android:src="@drawable/dream_travel_logo"
+    <!-- 1. 검색창 -->
+    <LinearLayout
+        android:id="@+id/layoutSearchBox"
+        android:layout_width="0dp"
+        android:layout_height="46dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="2dp"
+        android:background="@drawable/bg_search_box"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageView
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:contentDescription="검색"
+            android:src="@android:drawable/ic_menu_search"
+            app:tint="#94A3B8" />
+
+        <EditText
+            android:id="@+id/etSearchKeyword"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginStart="10dp"
+            android:background="@null"
+            android:hint="여행지, 도시, 카테고리 검색..."
+            android:imeOptions="actionSearch"
+            android:inputType="text"
+            android:maxLines="1"
+            android:textColor="#1E293B"
+            android:textColorHint="#94A3B8"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!-- 2. 필터 버튼 + 구분선 + 태그 바 -->
+    <LinearLayout
+        android:id="@+id/layoutFilterBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/layoutSearchBox">
+
+        <Button
+            android:id="@+id/btnFilter"
+            style="@style/ButtonStyle"
+            android:text="필터"
+            android:textColor="#475569"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:icon="@drawable/ic_tune"
+            app:iconGravity="textStart"
+            app:iconPadding="5dp"
+            app:iconSize="16dp"
+            app:iconTint="#475569" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="18dp"
+            android:layout_marginHorizontal="10dp"
+            android:background="#E2E8F0" />
+
+        <HorizontalScrollView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:paddingEnd="16dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/chipAll"
+                    style="@style/ButtonStyle"
+                    android:layout_marginEnd="8dp"
+                    android:text="전체" />
+
+                <Button
+                    android:id="@+id/chipNature"
+                    style="@style/ButtonStyle"
+                    android:layout_marginEnd="8dp"
+                    android:text="자연/힐링" />
+
+                <Button
+                    android:id="@+id/chipFood"
+                    style="@style/ButtonStyle"
+                    android:layout_marginEnd="8dp"
+                    android:text="식도락" />
+
+                <Button
+                    android:id="@+id/chipBudget"
+                    style="@style/ButtonStyle"
+                    android:layout_marginEnd="8dp"
+                    android:text="문화시설" />
+
+                <Button
+                    android:id="@+id/chipFestival"
+                    style="@style/ButtonStyle"
+                    android:layout_marginEnd="8dp"
+                    android:text="축제/행사" />
+
+                <Button
+                    android:id="@+id/chipActivity"
+                    style="@style/ButtonStyle"
+                    android:layout_marginEnd="8dp"
+                    android:text="액티비티" />
+
+                <Button
+                    android:id="@+id/chipHistory"
+                    style="@style/ButtonStyle"
+                    android:text="역사/문화재" />
+            </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <!-- 2-1. 적용 중인 지역 필터 표시 (지역을 고른 경우에만 보임)
+         누르면 필터 시트 열기, ✕ 누르면 전국으로 -->
+    <HorizontalScrollView
+        android:id="@+id/layoutActiveRegion"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="16dp"
+        android:scrollbars="none"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/layoutFilterBar">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupActiveRegions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:chipSpacingHorizontal="6dp"
+            app:singleLine="true" />
+    </HorizontalScrollView>
+
+    <!-- 3. 결과 리스트 (0dp(match_constraint)로 하단 영역을 전부 차지하도록 설정) -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvPlaceList"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="6dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/layoutActiveRegion" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -6,6 +6,22 @@
     android:layout_height="match_parent"
     android:background="@color/white">
 
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/toolbar"
+        android:layout_width="0dp"
+        android:layout_height="68dp"
+        android:minHeight="?attr/actionBarSize"
+        app:title=""
+        app:titleTextColor="@color/blue_700"
+        app:titleMarginStart="15dp"
+        app:contentInsetEnd="30dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.0"
+        app:popupTheme="@style/ThemeOverlay.AppCompat.Light" />
+
     <!-- 프래그먼트가 교체되어 그려질 컨테이너 -->
 
     <!-- 하단 네비게이션 바 -->
@@ -18,7 +34,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/toolbar"
         app:layout_constraintVertical_bias="0.0" />
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
@@ -30,14 +46,15 @@
         app:layout_constraintStart_toStartOf="parent"
         app:menu="@menu/bottom_nav_menu" />
 
+    <!-- 로고: 툴바 세로 가운데에 맞춤 (오른쪽 로그아웃 버튼과 같은 높이) -->
     <ImageView
-        android:id="@+id/imageView"
+        android:id="@+id/mainLogo"
         android:layout_width="175dp"
         android:layout_height="50dp"
         android:layout_marginStart="16dp"
-        android:layout_marginTop="16dp"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintTop_toTopOf="@id/toolbar"
+        app:layout_constraintBottom_toBottomOf="@id/toolbar"
         app:srcCompat="@drawable/dream_travel_logo" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

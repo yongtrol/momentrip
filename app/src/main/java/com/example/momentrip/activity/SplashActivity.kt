@@ -1,17 +1,19 @@
 package com.example.momentrip.activity
 
+import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import com.example.momentrip.R
+import com.example.momentrip.application.MyApplication.Companion.auth
 import com.google.firebase.firestore.FirebaseFirestore
 
 class SplashActivity : AppCompatActivity() {
 
     private val db = FirebaseFirestore.getInstance()
-    private val tempUserId = "test_user_01"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -24,14 +26,23 @@ class SplashActivity : AppCompatActivity() {
     }
 
     private fun checkAndNavigate() {
-        db.collection("users").document(tempUserId)
+        val user = auth.currentUser
+        if (user == null || !user.isEmailVerified) {
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+            return
+        }
+
+        // 로그인 성공 시 uid에 저장된 정보 확인
+        val userId = user.uid
+        db.collection("users").document(userId)
             .get()
             .addOnSuccessListener { document ->
                 if (document != null && document.exists()) {
-                    val preferences = document.get("preferences") as? List<String>
-                    if (preferences != null && preferences.isNotEmpty()) {
+                    // 취향을 한 번이라도 저장했으면 메인으로 (아무것도 고르지 않고 저장한 경우 포함)
+                    if (document.contains("preferences")) {
                         // 저장된 취향이 있으면 HomeActivity로 이동
-                        startActivity(Intent(this, HomeActivity::class.java))
+                        startActivity(Intent(this, MainActivity::class.java))
                     } else {
                         // 저장된 취향이 없으면 MainActivity(선택 화면)로 이동
                         startActivity(Intent(this, PreferenceActivity::class.java))
